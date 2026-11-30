@@ -1,0 +1,24 @@
+500 of 4460 tiles
+1000 of 4460 tiles
+1500 of 4460 tiles
+2000 of 4460 tiles
+2500 of 4460 tiles
+3000 of 4460 tiles
+3500 of 4460 tiles
+4000 of 4460 tiles
+Training tiles: 4460, valid pixels: 995661713
+Class pixels [non-flooded, flooded open, flooded urban]: [977274909, 18023254, 363550]
+Channel                         Mean      Std
+pre_coherence_vh              0.2401   0.1748
+pre_coherence_vv              0.3207   0.2184
+co_coherence_vh               0.1899   0.1569
+co_coherence_vv               0.2732   0.2100
+pre_intensity_vh            -14.5218   4.7314
+pre_intensity_vv             -8.6313   4.4391
+post_intensity_vh           -14.2322   4.8401
+post_intensity_vv            -8.3639   4.5687
+intensity_difference_vv       0.2674   3.9805
+intensity_difference_vh       0.2897   3.8264
+coherence_difference_vv       0.0475   0.1934
+coherence_difference_vh       0.0502   0.1702
+Wrote /Users/beyzacelep/Documents/GitHub/UrbanSARFloods_TCandFM/normalisation.json

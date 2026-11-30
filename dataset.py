@@ -2,6 +2,7 @@ from pathlib import Path
 
 import numpy as np
 import rasterio
+from rasterio.windows import Window
 
 IGNORE_LABEL = 255
 EMPTY_TILES = Path(__file__).with_name("empty_tiles.txt")
@@ -52,5 +53,44 @@ class UrbanSARFloods:
             raise ValueError(f"No valid SAR pixels in {sar_path}")
 
         labels = labels.data.astype(np.int64)
+        labels[missing] = IGNORE_LABEL
+        return image, labels
+
+
+class UrbanSARFloodsTest:
+    def __init__(self, root, size=512):
+        self.size = size
+        self.windows = []
+        self.names = []
+        for mask_path in sorted(Path(root).glob("*/*_GT.tif")):
+            sar_path = next(mask_path.parent.glob("*_SAR.tif"))
+            with rasterio.open(sar_path) as sar, rasterio.open(mask_path) as mask:
+                aligned = (
+                    sar.shape == mask.shape
+                    and sar.crs == mask.crs
+                    and sar.transform.almost_equals(mask.transform)
+                )
+                if not aligned or sar.count != 8 or mask.count != 1:
+                    raise ValueError(f"Unexpected image or mask layout for {mask_path.parent.name}")
+                height, width = sar.shape
+            for row in range(0, height, size):
+                for col in range(0, width, size):
+                    self.windows.append((sar_path, mask_path, row, col))
+                    self.names.append(f"{mask_path.parent.name}_ID_{row // 256}_{col // 256}")
+
+    def __len__(self):
+        return len(self.windows)
+
+    def __getitem__(self, index):
+        sar_path, mask_path, row, col = self.windows[index]
+        window = Window(col, row, self.size, self.size)
+        with rasterio.open(sar_path) as sar, rasterio.open(mask_path) as mask:
+            image = sar.read(window=window, boundless=True, fill_value=np.nan, out_dtype="float32")
+            labels = mask.read(1, window=window, boundless=True, fill_value=0)
+
+        missing = ~np.isfinite(image).all(axis=0)
+        if not np.isin(labels[~missing], [0, 1, 2]).all():
+            raise ValueError(f"Invalid labels in {mask_path}, window at row {row}, column {col}")
+        labels = np.nan_to_num(labels).astype(np.int64)
         labels[missing] = IGNORE_LABEL
         return image, labels

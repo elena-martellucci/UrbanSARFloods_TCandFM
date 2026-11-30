@@ -1,0 +1,49 @@
+{
+  "channels": [
+    "pre_coherence_vh",
+    "pre_coherence_vv",
+    "co_coherence_vh",
+    "co_coherence_vv",
+    "pre_intensity_vh",
+    "pre_intensity_vv",
+    "post_intensity_vh",
+    "post_intensity_vv",
+    "intensity_difference_vv",
+    "intensity_difference_vh",
+    "coherence_difference_vv",
+    "coherence_difference_vh"
+  ],
+  "mean": [
+    0.240065,
+    0.32071,
+    0.189869,
+    0.273181,
+    -14.521837,
+    -8.631314,
+    -14.232174,
+    -8.363901,
+    0.267413,
+    0.289663,
+    0.047529,
+    0.050196
+  ],
+  "std": [
+    0.174802,
+    0.218397,
+    0.156918,
+    0.210008,
+    4.731397,
+    4.439076,
+    4.840136,
+    4.568678,
+    3.980462,
+    3.826359,
+    0.193434,
+    0.170187
+  ],
+  "class_pixels": [
+    977274909,
+    18023254,
+    363550
+  ]
+}

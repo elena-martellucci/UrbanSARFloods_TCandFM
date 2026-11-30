@@ -37,6 +37,8 @@ data/
 
 Each class folder contains `SAR/` and `GT/` subfolders. Git ignores `data/`, so each collaborator needs a local copy of the dataset.
 
+For the test set, download the four folders in `testing_case_orig/` from the same Hugging Face page into `data/urban_sar_floods_test/`, one folder per frame. Each holds one full-frame `_SAR.tif` and `_GT.tif`, about 31 GB together. `UrbanSARFloodsTest` in `dataset.py` reads them as 512 × 512 windows with the same labels as the training loader.
+
 ## Check the loader
 
 Run this from the repository root to load one tile from each split:
@@ -140,6 +142,37 @@ Mean change per class over the 471 flooded-urban training tiles, from `check_ban
 | Flooded urban | +1.70 dB | +0.70 dB | 0.35 | 0.30 |
 
 Intensity change is post-event minus pre-event, and coherence drop is pre-event minus co-event. The intensity differences separate flooded open areas clearly. Within these tiles, flooded urban pixels differ from non-flooded pixels by less than 1 dB on average, while their coherence drop is about three times larger. This matches how the paper made the labels: flooded open areas from intensity change detection, and flooded urban areas from a coherence drop above 0.3 in built-up areas.
+
+## Normalisation
+
+```bash
+python compute_normalisation.py
+```
+
+This writes `normalisation.json`: the mean and standard deviation of the eight bands and the four difference maps over the valid training pixels, and the class pixel counts. `prepare_input(image, differences)` in `temporal_features.py` appends the chosen difference maps, standardises every channel with these statistics, and then sets missing pixels to 0. Full output: [normalisation.log](results/dataset/normalisation.log).
+
+## U-Net experiments
+
+```bash
+python train_unet.py --differences none --seed 0
+```
+
+| `--differences` | Input channels | Experiment |
+| --- | ---: | --- |
+| `none` | 8 | E1, reproduction baseline |
+| `intensity` | 10 | E3 |
+| `coherence` | 10 | Temporal ablation |
+| `both` | 12 | Temporal ablation |
+
+The defaults follow the paper: 100 epochs, random 256 × 256 crops with flips and 90° rotations, batch size 12, Adam with learning rate 1e-5 and weight decay 1e-4, and weighted cross-entropy. The paper does not state the encoder or the class weights. We use a ResNet-34 encoder trained from scratch and inverse class frequency; change them with `--encoder` and `--class-weights`. Each run writes `results/runs/<run>/history.csv` and keeps the checkpoint with the highest validation flooded-urban F1 in `checkpoints/<run>/best.pt`. One epoch with validation takes about 2.7 minutes on an Apple M1 Max.
+
+```bash
+python evaluate_unet.py checkpoints/unet_none_seed0/best.pt --split test
+python summarise_results.py --split test
+python plot_failures.py 20210727_Weihui_ID_10_30 --checkpoints checkpoints/unet_none_seed0/best.pt checkpoints/unet_intensity_seed0/best.pt
+```
+
+`evaluate_unet.py` writes the confusion matrix per flood event to `results/runs/<run>/test.json` and the flooded-urban hits, false alarms and misses per tile to `test_tiles.csv`. `summarise_results.py` reports the mean and standard deviation over seeds, the gain from the difference maps, and the interaction with any foundation-model runs saved in the same `test.json` format. `plot_failures.py` draws the predictions and errors of one or more checkpoints on a tile named in the tiles file. `./run_unet_experiments.sh` trains and evaluates all four inputs with seeds 0 to 2.
 
 ## U-Net smoke test
 
