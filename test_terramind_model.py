@@ -13,19 +13,24 @@ from terramind_model import TerraMindSegmentation
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--data-root", default="data/smoke_flooded")
+    parser.add_argument("--index", type=int, default=0)
     parser.add_argument("--differences", action="store_true")
     args = parser.parse_args()
 
     if not torch.cuda.is_available():
         parser.error("CUDA GPU required.")
 
-    image, labels = UrbanSARFloods(args.data_root, "train")[0]
+    image, labels = UrbanSARFloods(args.data_root, "train")[args.index]
 
     # Use the same 256 x 256 center crop as the original smoke test.
     h, w = labels.shape
     row, col = (h - 256) // 2, (w - 256) // 2
     image = image[:, row:row + 256, col:col + 256]
     labels = labels[row:row + 256, col:col + 256].copy()
+
+    # Report how many pixels are ignored because SAR data is missing.
+    missing = (labels == IGNORE_LABEL).sum().item()
+    print(f"Missing pixels: {missing}/{labels.size} ({missing / labels.size:.2%})")
 
     before, after, auxiliary = prepare_terramind_inputs(
         image, use_differences=args.differences
