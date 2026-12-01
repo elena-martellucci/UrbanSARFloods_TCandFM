@@ -42,18 +42,57 @@ def main():
         use_differences=args.differences
     ).to(device)
 
+    
+    optimizer = torch.optim.Adam(
+        (p for p in model.parameters() if p.requires_grad),
+        lr=1e-3,
+    )
+
+    auxiliary_before = model.auxiliary[0].weight.detach().clone()
+    decoder_before = model.decoder[0].weight.detach().clone()
+
+    torch.cuda.reset_peak_memory_stats()
+
+    model.train()
+    optimizer.zero_grad(set_to_none=True)
+
     logits = model(before, after, auxiliary)
     loss = F.cross_entropy(logits, target, ignore_index=IGNORE_LABEL)
 
-    print("Mode:", "E4" if args.differences else "E2")
-    print("Inputs:", before.shape, after.shape, auxiliary.shape)
-    print("Output:", logits.shape)
-    print("Loss:", loss.item())
-
     assert logits.shape == (1, 3, 256, 256)
-    assert torch.isfinite(loss), "Loss must be finite."
+    assert torch.isfinite(loss).item(), "Loss must be finite."
 
-    print("Forward pass successful!")
+    loss.backward()
+    optimizer.step()
+
+    auxiliary_updated = not torch.equal(
+        auxiliary_before, model.auxiliary[0].weight
+    )
+    decoder_updated = not torch.equal(
+        decoder_before, model.decoder[0].weight
+    )
+    encoder_frozen = all(
+        not p.requires_grad and p.grad is None
+        for p in model.encoder.parameters()
+    )
+
+    print("Mode:", "E4" if args.differences else "E2")
+    print("Output:", tuple(logits.shape))
+    print("Loss:", loss.item())
+    print("Auxiliary weights updated:", auxiliary_updated)
+    print("Decoder weights updated:", decoder_updated)
+    print("Encoder remained frozen:", encoder_frozen)
+    print(
+        "Peak allocated CUDA memory:",
+        round(torch.cuda.max_memory_allocated() / 2**20),
+        "MiB",
+    )
+
+    assert auxiliary_updated
+    assert decoder_updated
+    assert encoder_frozen
+    print("Training step successful!")
+
 
 
 if __name__ == "__main__":
