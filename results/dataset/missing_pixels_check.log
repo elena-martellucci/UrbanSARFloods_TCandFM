@@ -12,4 +12,47 @@ Non-flooded      508289393     72105741  14.2%             139645494  27.5%
 Flooded open       7960421        34636   0.4%               1081582  13.6%
 Flooded urban       173866            0   0.0%                 44252  25.5%
 
+Missing share of a tile                          Training       Validation
+None                                          3215  71.4%      1433  72.7%
+Up to 10%                                      213   4.7%       114   5.8%
+10 to 20%                                       85   1.9%        32   1.6%
+20 to 30%                                       84   1.9%        36   1.8%
+30 to 40%                                       87   1.9%        34   1.7%
+40 to 50%                                       91   2.0%        35   1.8%
+50 to 60%                                       85   1.9%        42   2.1%
+60 to 70%                                      106   2.4%        47   2.4%
+70 to 80%                                      122   2.7%        34   1.7%
+80 to 90%                                      118   2.6%        51   2.6%
+90% to under 100%                              254   5.6%        99   5.0%
+All                                             41   0.9%        13   0.7%
+More than 50%                                  726  16.1%       286  14.5%
+More than 50%, with valid pixels               685  15.2%       273  13.9%
+Mean, all tiles                                     15.6%            14.0%
+Mean, tiles with missing pixels                     54.7%            51.2%
+Median, tiles with missing pixels                   59.6%            53.2%
+
+Class folder, both splits     Tiles  With missing  Mean missing  More than 50%
+01_NF                          4770          1550         18.7%            932
+02_FO                          1011           152          5.5%             54
+03_FU                           690           121          4.4%             26
+
+Flood event, both splits      Tiles  With missing  Mean missing  More than 50%
+20160419_Houston                442            96         11.0%             48
+20161011_Lumberton              191            14          0.8%              1
+20170830_Houston                541           230         22.4%            135
+20180508_Somalia                527           153         17.0%             91
+20190320_Beira                  208           138         45.8%            110
+20190329_Iran                   517           112         14.9%             78
+20190502_Canada                 431            89         13.0%             56
+20191012_Japan                  404           222         22.7%             98
+20210319_PortMacquarie          187            68         18.3%             35
+20210324_Sydney                 501           129         13.0%             62
+20220302_Coraki_Australia       135            57         22.7%             30
+20220705_Sydney                 461           131         14.0%             61
+20221013_Niger                  501           100         10.3%             51
+20230805_Hebei_1                480            95         10.7%             54
+20230805_Hebei_2                453            87         10.8%             53
+20231114_Beledweyne             492           102         10.3%             49
+
 Wrote 54 tiles without any valid pixel to empty_tiles.txt
+Wrote the missing share of 6471 tiles to results/dataset/missing_pixels_per_tile.csv

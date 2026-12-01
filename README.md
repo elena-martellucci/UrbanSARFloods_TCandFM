@@ -71,9 +71,13 @@ python check_missing_pixels.py
 | Tiles | 4,501 | 1,970 |
 | Tiles with missing pixels | 1,286 | 537 |
 | Tiles without any valid pixel | 41 | 13 |
-| Missing pixels | 15.6% | 14.0% |
+| Tiles more than 50% missing | 726 (16.1%) | 286 (14.5%) |
+| Missing pixels, also the mean missing share per tile | 15.6% | 14.0% |
+| Mean missing share in tiles with missing pixels | 54.7% | 51.2% |
 | Flooded-urban pixels that are missing | 0 | 0 |
 | Flooded-urban pixels in tiles with missing pixels | 29.2% | 25.5% |
+
+About 72% of the tiles are complete. In the other tiles the missing share is spread evenly from 10% to 90%, with more tiles close to 0% and close to 100%. Every flood event has missing pixels, from 0.8% (Lumberton) to 45.8% (Beira), and non-flooded tiles are affected most (18.7% missing, against 5.5% in `02_FO` and 4.4% in `03_FU`). The missing share of every tile is in [missing_pixels_per_tile.csv](results/dataset/missing_pixels_per_tile.csv).
 
 A pixel is missing when any of its eight bands is NaN. The loader keeps these tiles instead of skipping them: the image keeps its NaN values, and the mask has the label `IGNORE_LABEL` (255) at those pixels, which is passed to the loss as `ignore_index`. Compute the difference maps first, then replace the remaining NaN values before the image enters the model. The 54 tiles without any valid pixel are listed in `empty_tiles.txt` and left out, so the loader returns 4,460 training and 1,957 validation tiles. Full output: [missing_pixels_check.log](results/dataset/missing_pixels_check.log).
 
