@@ -168,7 +168,15 @@ python train_unet.py --differences none --seed 0
 | `coherence` | 10 | Temporal ablation |
 | `both` | 12 | Temporal ablation |
 
-The defaults follow the paper: 100 epochs, random 256 × 256 crops with flips and 90° rotations, batch size 12, Adam with learning rate 1e-5 and weight decay 1e-4, and weighted cross-entropy. The paper does not state the encoder or the class weights. We use a ResNet-34 encoder trained from scratch and inverse class frequency; change them with `--encoder` and `--class-weights`. Each run writes `results/runs/<run>/history.csv` and keeps the checkpoint with the highest validation flooded-urban F1 in `checkpoints/<run>/best.pt`. One epoch with validation takes about 2.7 minutes on an Apple M1 Max.
+The defaults follow the paper: 100 epochs, random 256 × 256 crops with flips and 90° rotations, batch size 12, Adam with learning rate 1e-5 and weight decay 1e-4, and weighted cross-entropy. The paper does not state the encoder or the class weights. We use a ResNet-34 encoder trained from scratch and the square root of the inverse class frequency as weights (1, 7.36 and 51.85 for non-flooded, flooded open and flooded urban); change them with `--encoder` and `--class-weights`. Each run writes `results/runs/<run>/history.csv` and keeps the checkpoint with the highest validation flooded-urban F1 in `checkpoints/<run>/best.pt`. One epoch with validation takes about 71 seconds on the RTX 4060 and about 2.7 minutes on an Apple M1 Max.
+
+We chose the weights with three 20-epoch runs of the baseline (seed 0), by the best validation flooded-urban F1:
+
+| Class weights | Non-flooded, flooded open, flooded urban | Best F1 | Precision | Recall |
+| --- | --- | ---: | ---: | ---: |
+| Inverse frequency | 0.34, 18.41, 912.91 | 0.025 | 0.013 | 0.958 |
+| Square root | 1, 7.36, 51.85 | 0.306 | 0.225 | 0.474 |
+| Fourth root | 1, 2.71, 7.2 | 0.002 | | |
 
 ```bash
 python evaluate_unet.py checkpoints/unet_none_seed0/best.pt --split test

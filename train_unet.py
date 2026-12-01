@@ -87,7 +87,7 @@ def main():
     parser.add_argument("--learning-rate", type=float, default=1e-5)
     parser.add_argument("--weight-decay", type=float, default=1e-4)
     parser.add_argument("--class-weights", type=float, nargs=3,
-                        help="Cross-entropy weights for NF, FO and FU (default: inverse class frequency in training)")
+                        help="Cross-entropy weights for NF, FO and FU (default: square root of the inverse class frequency in training)")
     parser.add_argument("--validate-every", type=int, default=1, help="Validate every this many epochs")
     parser.add_argument("--max-tiles", type=int, help="Use only the first tiles of each split, for a quick check")
     parser.add_argument("--workers", type=int, default=4)
@@ -98,7 +98,7 @@ def main():
     args.name = args.name or f"unet_{args.differences}_seed{args.seed}"
     if args.class_weights is None:
         class_pixels = np.array(json.loads(NORMALISATION.read_text())["class_pixels"])
-        args.class_weights = (class_pixels.sum() / (3 * class_pixels)).tolist()
+        args.class_weights = np.sqrt(class_pixels[0] / class_pixels).round(2).tolist()
     device = pick_device(args.device)
     checkpoints = Path("checkpoints") / args.name
     results = Path("results/runs") / args.name
