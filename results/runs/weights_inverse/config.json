@@ -1,0 +1,22 @@
+{
+  "data_root": "data/urban_sar_floods",
+  "differences": "none",
+  "seed": 0,
+  "name": "unet_none_seed0",
+  "encoder": "resnet34",
+  "epochs": 20,
+  "batch_size": 12,
+  "crop_size": 256,
+  "learning_rate": 1e-05,
+  "weight_decay": 0.0001,
+  "class_weights": [
+    0.3396047873635387,
+    18.414390523856937,
+    912.906718929079
+  ],
+  "validate_every": 1,
+  "max_tiles": null,
+  "workers": 4,
+  "device": "auto",
+  "resume": false
+}
