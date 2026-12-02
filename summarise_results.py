@@ -13,16 +13,19 @@ METRICS = ("FU_f1", "FU_precision", "FU_recall", "FO_f1", "NF_f1", "macro_f1")
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--split", choices=("val", "test"), default="test")
+parser.add_argument("--cutoff", action="store_true",
+                    help="Summarise the evaluations made with the chosen flooded-urban cut-off")
 parser.add_argument("--runs", default="results/runs")
 args = parser.parse_args()
 
+file_name = f"{args.split}_cutoff.json" if args.cutoff else f"{args.split}.json"
 runs = {}
-for path in sorted(Path(args.runs).glob(f"*/{args.split}.json")):
+for path in sorted(Path(args.runs).glob(f"*/{file_name}")):
     run = json.loads(path.read_text())
     runs.setdefault((run["model"], run["differences"]), []).append(
         {event: scores(confusion) for event, confusion in run["confusion"].items()})
 if not runs:
-    parser.error(f"No {args.split}.json files in {args.runs}. Run evaluate_unet.py first.")
+    parser.error(f"No {file_name} files in {args.runs}. Run evaluate_unet.py or evaluate_terramind.py first.")
 runs = dict(sorted(runs.items(), key=lambda item: (item[0][0] != "unet", item[0][0], list(CHANNELS).index(item[0][1]))))
 events = sorted({event for seeds in runs.values() for seed in seeds for event in seed})
 
@@ -60,7 +63,8 @@ def table(title, columns, rows):
 
 
 labels = {configuration: f"{configuration[0]} + {configuration[1]}" for configuration in runs}
-print(f"Split: {args.split} | events: {len(events)} | runs per configuration:",
+print(f"Split: {args.split} | decision: {'chosen cut-off' if args.cutoff else 'highest class'}"
+      f" | events: {len(events)} | runs per configuration:",
       {labels[configuration]: len(seeds) for configuration, seeds in runs.items()})
 
 table("Mean over events (mean ± standard deviation over seeds)", METRICS,

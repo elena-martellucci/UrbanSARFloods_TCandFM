@@ -13,6 +13,7 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader, Dataset, Subset
 
+from cutoff import predict
 from dataset import IGNORE_LABEL, UrbanSARFloods
 from metrics import confusion_matrix, scores
 from temporal_features import CHANNELS, NORMALISATION, prepare_input
@@ -63,11 +64,11 @@ def build_model(encoder, differences):
 
 
 @torch.no_grad()
-def confusion_per_tile(model, loader, device):
+def confusion_per_tile(model, loader, device, cutoff=None):
     model.eval()
     confusions = []
     for images, labels in loader:
-        predictions = model(images.to(device)).argmax(dim=1).cpu().numpy()
+        predictions = predict(model(images.to(device)), cutoff).cpu().numpy()
         confusions += [confusion_matrix(tile_labels, tile_predictions)
                        for tile_labels, tile_predictions in zip(labels.numpy(), predictions)]
     return np.stack(confusions)

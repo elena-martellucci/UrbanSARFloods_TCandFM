@@ -1,4 +1,4 @@
-"""Choose the flooded-urban decision cut-off of trained U-Nets on the validation tiles."""
+"""Choose the flooded-urban decision cut-off of trained U-Net or TerraMind models on the validation tiles."""
 
 import argparse
 import json
@@ -8,6 +8,7 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
+from cutoff import cutoff_file
 from dataset import IGNORE_LABEL, UrbanSARFloods
 from metrics import scores
 from train_unet import PreparedTiles, build_model, pick_device
@@ -16,13 +17,28 @@ COLUMNS = ("FU_f1", "FU_precision", "FU_recall", "FO_f1", "NF_f1", "macro_f1")
 CUTOFFS = [round(0.1 * step - 10, 1) for step in range(301)]
 
 
+def load_run(state, tiles, device):
+    config = state["config"]
+    if "encoder" in config:
+        model = build_model(config["encoder"], config["differences"])
+        prepared = PreparedTiles(tiles, config["differences"])
+    else:
+        from terramind_model import TerraMindSegmentation
+        from train_terramind import ValidationWindows
+        with_differences = config["differences"] == "intensity"
+        model = TerraMindSegmentation(use_differences=with_differences)
+        prepared = ValidationWindows(tiles, use_differences=with_differences)
+    model.load_state_dict(state["model"])
+    return model.to(device), prepared
+
+
 @torch.no_grad()
 def margin_counts(model, loader, device):
     model.eval()
     edges = torch.tensor(CUTOFFS, device=device)
     counts = torch.zeros(6 * (len(CUTOFFS) + 1), dtype=torch.int64, device=device)
-    for images, labels in loader:
-        logits = model(images.to(device))
+    for *inputs, labels in loader:
+        logits = model(*(tensor.to(device) for tensor in inputs))
         labels = labels.to(device)
         other_score, other_class = logits[:, :2].max(dim=1)
         passed = torch.bucketize(logits[:, 2] - other_score, edges, right=True)
@@ -39,7 +55,7 @@ def confusion_per_cutoff(counts):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("checkpoints", nargs="+", help="For example checkpoints/unet_none_seed0/best.pt")
+    parser.add_argument("checkpoints", nargs="+", help="For example checkpoints/unet_none_seed0/last.pt")
     parser.add_argument("--data-root", default="data/urban_sar_floods")
     parser.add_argument("--batch-size", type=int, default=12)
     parser.add_argument("--workers", type=int, default=4)
@@ -51,12 +67,10 @@ def main():
     highest_class = CUTOFFS.index(0.0)
 
     for checkpoint in map(Path, args.checkpoints):
-        state = torch.load(checkpoint, map_location=device)
+        state = torch.load(checkpoint, map_location=device, weights_only=False)
         config = state["config"]
-        model = build_model(config["encoder"], config["differences"]).to(device)
-        model.load_state_dict(state["model"])
-        loader = DataLoader(PreparedTiles(tiles, config["differences"]), batch_size=args.batch_size,
-                            num_workers=args.workers)
+        model, prepared = load_run(state, tiles, device)
+        loader = DataLoader(prepared, batch_size=args.batch_size, num_workers=args.workers)
         confusions = confusion_per_cutoff(margin_counts(model, loader, device))
         results = [scores(confusion) for confusion in confusions]
         best = int(np.nanargmax([result["FU_f1"] for result in results]))
@@ -69,10 +83,10 @@ def main():
             print(f"{CUTOFFS[index]:8.1f}" + "".join(f"{results[index][column]:14.4f}" for column in COLUMNS)
                   + "  " + ", ".join(notes))
 
-        output = Path("results/runs") / config["name"] / f"cutoff_{checkpoint.stem}.json"
+        output = cutoff_file(checkpoint, config)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps({
-            "model": "unet",
+            "model": "unet" if "encoder" in config else "terramind",
             "differences": config["differences"],
             "seed": config["seed"],
             "epoch": state["epoch"],

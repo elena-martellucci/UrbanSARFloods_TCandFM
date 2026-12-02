@@ -189,10 +189,17 @@ python plot_failures.py 20210727_Weihui_ID_10_30 --checkpoints checkpoints/unet_
 `evaluate_unet.py` writes the confusion matrix per flood event to `results/runs/<run>/test.json` and the flooded-urban hits, false alarms and misses per tile to `test_tiles.csv`. `summarise_results.py` reports the mean and standard deviation over seeds, the gain from the difference maps, and the interaction with any foundation-model runs saved in the same `test.json` format. `plot_failures.py` draws the predictions and errors of one or more checkpoints on a tile named in the tiles file. `./run_unet_experiments.sh` trains and evaluates all four inputs with seeds 0 to 2.
 
 ```bash
-python choose_cutoff.py checkpoints/unet_none_seed0/best.pt checkpoints/unet_none_seed0/last.pt
+python choose_cutoff.py checkpoints/unet_none_seed0/last.pt
+python evaluate_unet.py checkpoints/unet_none_seed0/last.pt --split test --cutoff
+python summarise_results.py --split test --cutoff
+./evaluate_runs.sh unet_none_seed0 terramind_none_seed0
 ```
 
-`choose_cutoff.py` tests another decision rule on the validation tiles: a pixel is flooded urban when that score is at least a cut-off above the best other class. A cut-off of 0 is the highest-class rule used in training. It prints the scores for cut-offs from -5 to 15, marks the one with the highest flooded-urban F1, and writes the confusion matrix of all 301 cut-offs from -10 to 20 to `results/runs/<run>/cutoff_<checkpoint>.json`.
+`choose_cutoff.py` chooses a second decision rule on the validation tiles, for U-Net and TerraMind checkpoints: a pixel is flooded urban when that score is at least a cut-off above the best other class. A cut-off of 0 is the highest-class rule used in training. It prints the scores for cut-offs from -5 to 15, marks the one with the highest flooded-urban F1, and writes the confusion matrix of all 301 cut-offs from -10 to 20 to `results/runs/<run>/cutoff_<checkpoint>.json`.
+
+With `--cutoff`, `evaluate_unet.py` and `evaluate_terramind.py` apply the cut-off chosen for that checkpoint and write `<split>_cutoff.json` and `<split>_cutoff_tiles.csv`, and `summarise_results.py` summarises those files. `./evaluate_runs.sh` does every step for the named runs: `best.pt` with the highest class and `last.pt` with its cut-off, on the validation tiles and the test frames.
+
+On seed 0 the final checkpoint with its cut-off reaches a validation flooded-urban F1 of 0.454 for the baseline and 0.432 with intensity differences, against 0.312 and 0.286 for the best epoch with the highest class.
 
 ## U-Net smoke test
 
