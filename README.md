@@ -176,7 +176,9 @@ We chose the weights with three 20-epoch runs of the baseline (seed 0), by the b
 | --- | --- | ---: | ---: | ---: |
 | Inverse frequency | 0.34, 18.41, 912.91 | 0.025 | 0.013 | 0.958 |
 | Square root | 1, 7.36, 51.85 | 0.306 | 0.225 | 0.474 |
-| Fourth root | 1, 2.71, 7.2 | 0.002 | | |
+| Fourth root | 1, 2.71, 7.2 | 0.002 | 0.002 | 0.003 |
+
+The histories are in `results/runs/weights_inverse`, `weights_sqrt` and `weights_mild`.
 
 ```bash
 python evaluate_unet.py checkpoints/unet_none_seed0/best.pt --split test
@@ -185,6 +187,12 @@ python plot_failures.py 20210727_Weihui_ID_10_30 --checkpoints checkpoints/unet_
 ```
 
 `evaluate_unet.py` writes the confusion matrix per flood event to `results/runs/<run>/test.json` and the flooded-urban hits, false alarms and misses per tile to `test_tiles.csv`. `summarise_results.py` reports the mean and standard deviation over seeds, the gain from the difference maps, and the interaction with any foundation-model runs saved in the same `test.json` format. `plot_failures.py` draws the predictions and errors of one or more checkpoints on a tile named in the tiles file. `./run_unet_experiments.sh` trains and evaluates all four inputs with seeds 0 to 2.
+
+```bash
+python choose_cutoff.py checkpoints/unet_none_seed0/best.pt checkpoints/unet_none_seed0/last.pt
+```
+
+`choose_cutoff.py` tests another decision rule on the validation tiles: a pixel is flooded urban when that score is at least a cut-off above the best other class. A cut-off of 0 is the highest-class rule used in training. It prints the scores for cut-offs from -5 to 15, marks the one with the highest flooded-urban F1, and writes the confusion matrix of all 301 cut-offs from -10 to 20 to `results/runs/<run>/cutoff_<checkpoint>.json`.
 
 ## U-Net smoke test
 
