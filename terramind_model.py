@@ -11,14 +11,18 @@ class TerraMindSegmentation(nn.Module):
         super().__init__()
         self.use_differences = use_differences
 
-        # The same frozen encoder processes before and after images.
+        # Shared pretrained encoder, frozen for both time points.
         self.encoder = BACKBONE_REGISTRY.build(
             "terramind_v1_tiny",
             pretrained=True,
             modalities=["S1GRD"],
         ).eval().requires_grad_(False)
 
-        # The auxiliary branch receives coherence, optionally + differences.
+        # Compress pretrained features before upsampling.
+        self.before_projection = nn.Conv2d(192, 32, 1)
+        self.after_projection = nn.Conv2d(192, 32, 1)
+
+        # Preserve full-resolution coherence / difference features.
         branch_channels = 6 if use_differences else 4
         self.auxiliary = nn.Sequential(
             nn.Conv2d(branch_channels, 32, 3, padding=1),
@@ -27,17 +31,16 @@ class TerraMindSegmentation(nn.Module):
             nn.ReLU(),
         )
 
-        # 192 before + 192 after + 64 auxiliary features.
+        # 32 before + 32 after + 64 auxiliary channels.
         self.decoder = nn.Sequential(
-            nn.Conv2d(448, 128, 3, padding=1),
-            nn.ReLU(),
             nn.Conv2d(128, 64, 3, padding=1),
             nn.ReLU(),
-            nn.Conv2d(64, 3, 1),
+            nn.Conv2d(64, 32, 3, padding=1),
+            nn.ReLU(),
+            nn.Conv2d(32, 3, 1),
         )
 
     def encode(self, image):
-        # The pretrained encoder is frozen.
         with torch.no_grad():
             tokens = self.encoder({"S1GRD": image})[-1]
 
@@ -52,29 +55,37 @@ class TerraMindSegmentation(nn.Module):
         )
 
     def forward(self, before, after, auxiliary):
-        # Preserve evaluation mode for the frozen encoder.
         self.encoder.eval()
 
-        before_features = self.encode(before)
-        after_features = self.encode(after)
+        before_features = self.before_projection(
+            self.encode(before)
+        )
+        after_features = self.after_projection(
+            self.encode(after)
+        )
 
-        auxiliary_features = self.auxiliary(auxiliary)
-        auxiliary_features = F.interpolate(
-            auxiliary_features,
-            size=before_features.shape[-2:],
+        # Upsample compact TerraMind features to full resolution.
+        target_size = auxiliary.shape[-2:]
+
+        before_features = F.interpolate(
+            before_features,
+            size=target_size,
             mode="bilinear",
             align_corners=False,
         )
+        after_features = F.interpolate(
+            after_features,
+            size=target_size,
+            mode="bilinear",
+            align_corners=False,
+        )
+
+        # Unlike the original model, do not downsample this branch.
+        auxiliary_features = self.auxiliary(auxiliary)
 
         features = torch.cat(
             [before_features, after_features, auxiliary_features],
             dim=1,
         )
 
-        logits = self.decoder(features)
-        return F.interpolate(
-            logits,
-            size=before.shape[-2:],
-            mode="bilinear",
-            align_corners=False,
-        )
+        return self.decoder(features)
