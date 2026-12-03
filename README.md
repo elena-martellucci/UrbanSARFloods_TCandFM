@@ -4,7 +4,7 @@ Urban Computing | Group 15
 
 ## Project overview
 
-We investigate urban flood segmentation using Sentinel-1 SAR imagery. We plan to compare a conventional U-Net and a pretrained SAR-capable foundation model, each with and without explicit temporal-change features. We will evaluate performance on held-out flood events.
+We investigate urban flood segmentation using Sentinel-1 SAR imagery. We compare a conventional U-Net and a pretrained SAR-capable foundation model, each with and without explicit temporal-change features. We evaluate performance on held-out flood events.
 
 ## Setup
 
@@ -214,7 +214,7 @@ python train_unet.py --encoder-weights imagenet --seed 0
 ./evaluate_runs.sh unet_imagenet_none_seed0
 ```
 
-`--encoder-weights imagenet` starts the U-Net encoder from ImageNet weights instead of from scratch. The run is saved as `unet_imagenet_<differences>_seed<seed>` and appears in the summaries as its own model. It is a control for whether TerraMind's advantage comes from pretraining on radar data or from pretraining as such.
+`--encoder-weights imagenet` starts the U-Net encoder from ImageNet weights instead of from scratch. The run is saved as `unet_imagenet_<differences>_seed<seed>` and appears in the summaries as its own model. This provides an additional comparison to investigate whether pretraining contributes to TerraMind's performance advantage. However, the models also differ in architecture and input processing, so the experiment cannot isolate the effect of radar-specific pretraining.
 
 ## TerraMind experiments
 
@@ -224,7 +224,7 @@ python train_unet.py --encoder-weights imagenet --seed 0
 ./evaluate_runs.sh terramind_none_seed0 terramind_intensity_seed0
 ```
 
-`train_terramind.py` trains E2 (`none`) and E4 (`intensity`). The pretrained TerraMind Tiny encoder stays frozen and reads the pre-event and the post-event intensity pair (VV, VH) separately, each normalised with TerraMind's own Sentinel-1 statistics. Its 16 × 16 token features are reduced from 192 to 32 channels and upsampled to the 256 × 256 crop. A small trainable branch reads the four coherence bands at full resolution, plus the two intensity differences in E4, and a three-layer convolutional head predicts the classes from both.
+`train_terramind.py` trains E2 (`none`) and E4 (`intensity`). The pretrained TerraMind Tiny encoder stays frozen and reads the pre-event and the post-event intensity pair (VV, VH) separately, each normalised with TerraMind's own Sentinel-1 statistics. Its 16 × 16 token features are reduced from 192 to 32 channels and upsampled to the 256 × 256 crop. A small trainable branch reads the four coherence bands at full resolution, plus the two intensity differences in E4. The projected pre-event and post-event features are concatenated with the auxiliary features and passed through a three-layer convolutional decoder to predict the three segmentation classes. The projection layers, auxiliary branch, and decoder are trained, while the pretrained TerraMind encoder remains frozen.
 
 `run_terramind_experiments.sh` trains one run for 100 epochs with batch size 12, learning rate 1e-4 and the same class weights as the U-Net, which takes about 3 hours on the RTX 4060. Validation and test tiles are scored as four 256 × 256 windows each. The results use the same files as the U-Net runs, so the summaries compare both models and report the interaction.
 
@@ -269,7 +269,7 @@ Both runs used an NVIDIA GeForce RTX 4060 and completed all 10 training steps.
 | Non-flooded | 0 | 0.9428 → 0.2489 | 12 ms | 283 MiB |
 | Contains urban flooding | 396 | 0.9430 → 0.2516 | 12 ms | 283 MiB |
 
-The mean step time excludes the first three warm-up steps and measures training with the crop already on the GPU. The loss is calculated across the whole crop. Evaluating urban-flood detection will require class-specific metrics on held-out data.
+The mean step time excludes the first three warm-up steps and measures training with the crop already on the GPU. The loss is calculated across the whole crop. The smoke test verifies that the model can complete training steps on real SAR data. The subsequent full experiments evaluate class-specific segmentation performance on validation data and held-out flood events.
 
 - [Non-flooded crop log](results/smoke/unet_256_10steps.log)
 - [Urban-flood crop log](results/smoke/unet_flooded_256_10steps.log)
@@ -285,7 +285,7 @@ HF_HUB_CACHE="$PWD/data/.hf-cache" python smoke_terramind.py head-step
 
 After the dataset loader update, we reran `head-step` on the RTX 4060. The frozen TerraMind Tiny encoder used the post-event VV/VH pair from a clean 256 × 256 crop containing 396 urban-flood pixels. The three-class segmentation head updated its weights after one training step. The loss was **0.6777**, the step took **0.195 s including startup**, and peak allocated GPU memory was **35 MiB**.
 
-This verifies compatibility with the updated loader on a clean crop. Testing TerraMind on crops with missing pixels and integrating the remaining SAR bands are follow-up work.
+This verifies compatibility with the updated loader on a clean crop. The subsequent full training and evaluation pipeline incorporates both temporal intensity inputs and all four coherence bands, with explicit intensity differences added in E4.
 
 - [Original TerraMind forward pass](results/smoke/terramind_tiny_forward.log)
 - [Original TerraMind training step](results/smoke/terramind_tiny_head_step.log)
