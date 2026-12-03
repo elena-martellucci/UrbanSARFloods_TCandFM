@@ -1,0 +1,23 @@
+Split: test | decision: highest class | events: 3 | runs per configuration: {'unet + none': 1, 'unet + intensity': 1, 'terramind + none': 1, 'terramind + intensity': 1}
+
+Mean over events (mean ± standard deviation over seeds)
+                                               FU_f1            FU_precision               FU_recall                   FO_f1                   NF_f1                macro_f1
+unet + none                                    0.277                   0.217                   0.459                   0.719                   0.994                   0.663
+unet + intensity                               0.257                   0.234                   0.377                   0.774                   0.996                   0.675
+terramind + none                               0.431                   0.370                   0.618                   0.668                   0.993                   0.697
+terramind + intensity                          0.437                   0.407                   0.533                   0.748                   0.994                   0.726
+
+FU F1 per event (mean ± standard deviation over seeds)
+                                         unet + none        unet + intensity        terramind + none   terramind + intensity
+20210727_Weihui                                0.193                   0.164                   0.262                   0.306
+20230609_NovaKakhovka                          0.190                   0.102                   0.514                   0.499
+20231201_Jubba                                 0.448                   0.503                   0.519                   0.506
+
+Gain in FU F1 from the difference maps (gain ± standard error from seed variance)
+                                    unet + intensity   terramind + intensity
+Mean over events                              -0.021                   0.005
+20210727_Weihui                               -0.028                   0.044
+20230609_NovaKakhovka                         -0.088                  -0.015
+20231201_Jubba                                 0.055                  -0.013
+
+Interaction for intensity differences, (terramind gain) - (unet gain), mean over events: 0.026
