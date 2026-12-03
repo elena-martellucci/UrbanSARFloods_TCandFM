@@ -14,3 +14,7 @@ outputs/
 *.pt
 *.pth
 *.ckpt
+# Foundation Model diagnostic runs
+results/runs/terramind_check_e2/
+results/runs/terramind_check_e4/
+results/runs/terramind_fu_sampling_check/
