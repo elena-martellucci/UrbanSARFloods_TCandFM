@@ -11,7 +11,7 @@ from torch.utils.data import DataLoader
 from cutoff import cutoff_file
 from dataset import IGNORE_LABEL, UrbanSARFloods
 from metrics import scores
-from train_unet import PreparedTiles, build_model, pick_device
+from train_unet import PreparedTiles, build_model, model_label, pick_device
 
 COLUMNS = ("FU_f1", "FU_precision", "FU_recall", "FO_f1", "NF_f1", "macro_f1")
 CUTOFFS = [round(0.1 * step - 10, 1) for step in range(301)]
@@ -86,7 +86,7 @@ def main():
         output = cutoff_file(checkpoint, config)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps({
-            "model": "unet" if "encoder" in config else "terramind",
+            "model": model_label(config) if "encoder" in config else "terramind",
             "differences": config["differences"],
             "seed": config["seed"],
             "epoch": state["epoch"],

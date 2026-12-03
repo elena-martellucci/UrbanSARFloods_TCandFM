@@ -197,9 +197,36 @@ python summarise_results.py --split test --cutoff
 
 `choose_cutoff.py` chooses a second decision rule on the validation tiles, for U-Net and TerraMind checkpoints: a pixel is flooded urban when that score is at least a cut-off above the best other class. A cut-off of 0 is the highest-class rule used in training. It prints the scores for cut-offs from -5 to 15, marks the one with the highest flooded-urban F1, and writes the confusion matrix of all 301 cut-offs from -10 to 20 to `results/runs/<run>/cutoff_<checkpoint>.json`.
 
-With `--cutoff`, `evaluate_unet.py` and `evaluate_terramind.py` apply the cut-off chosen for that checkpoint and write `<split>_cutoff.json` and `<split>_cutoff_tiles.csv`, and `summarise_results.py` summarises those files. `./evaluate_runs.sh` does every step for the named runs: `best.pt` with the highest class and `last.pt` with its cut-off, on the validation tiles and the test frames.
+With `--cutoff`, `evaluate_unet.py` and `evaluate_terramind.py` apply the cut-off chosen for that checkpoint and write `<split>_cutoff.json` and `<split>_cutoff_tiles.csv`. Without it, `last.pt` is written to `<split>_last.json`, so the best-epoch files are kept. `summarise_results.py` reads the three sets with no option, `--last` and `--cutoff`. `./evaluate_runs.sh` does every step for the named runs: `best.pt` and `last.pt` with the highest class and `last.pt` with its cut-off, on the validation tiles and the test frames.
 
 On seed 0 the final checkpoint with its cut-off reaches a validation flooded-urban F1 of 0.454 for the baseline and 0.432 with intensity differences, against 0.312 and 0.286 for the best epoch with the highest class.
+
+```bash
+python analyse_tiles.py --split test
+python bootstrap_results.py --split test
+python plot_failures.py 20210727_Weihui_ID_22_56 --cutoff --checkpoints checkpoints/unet_none_seed0/last.pt checkpoints/terramind_none_seed0/last.pt
+```
+
+`analyse_tiles.py` compares the evaluated runs tile by tile: the flooded-urban hits, false alarms and misses per event, the share of false alarms in tiles without any flooded-urban label, and the tiles where two configurations differ most. It writes all tiles to `results/failures/tiles_<split>.csv`. `bootstrap_results.py` resamples squares of 4 × 4 tiles within each event and gives 95% intervals for the flooded-urban F1, the gain from the difference maps and the interaction. These intervals cover the choice of test area, not the training seed or the choice of events. Both scripts take `--last` and `--cutoff`. `plot_failures.py` accepts U-Net and TerraMind checkpoints, and with `--cutoff` it uses the cut-off chosen for each checkpoint. `summarise_results.py` reports every score as the mean over events and for all pixels together.
+
+```bash
+python train_unet.py --encoder-weights imagenet --seed 0
+./evaluate_runs.sh unet_imagenet_none_seed0
+```
+
+`--encoder-weights imagenet` starts the U-Net encoder from ImageNet weights instead of from scratch. The run is saved as `unet_imagenet_<differences>_seed<seed>` and appears in the summaries as its own model. It is a control for whether TerraMind's advantage comes from pretraining on radar data or from pretraining as such.
+
+## TerraMind experiments
+
+```bash
+./run_terramind_experiments.sh none 0
+./run_terramind_experiments.sh intensity 0
+./evaluate_runs.sh terramind_none_seed0 terramind_intensity_seed0
+```
+
+`train_terramind.py` trains E2 (`none`) and E4 (`intensity`). The pretrained TerraMind Tiny encoder stays frozen and reads the pre-event and the post-event intensity pair (VV, VH) separately, each normalised with TerraMind's own Sentinel-1 statistics. Its 16 × 16 token features are reduced from 192 to 32 channels and upsampled to the 256 × 256 crop. A small trainable branch reads the four coherence bands at full resolution, plus the two intensity differences in E4, and a three-layer convolutional head predicts the classes from both.
+
+`run_terramind_experiments.sh` trains one run for 100 epochs with batch size 12, learning rate 1e-4 and the same class weights as the U-Net, which takes about 3 hours on the RTX 4060. Validation and test tiles are scored as four 256 × 256 windows each. The results use the same files as the U-Net runs, so the summaries compare both models and report the interaction.
 
 ## U-Net smoke test
 

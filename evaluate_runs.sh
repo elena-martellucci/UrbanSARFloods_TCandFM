@@ -11,9 +11,12 @@ for run in "$@"; do
   fi
   python "$evaluate" "checkpoints/$run/best.pt" --split val
   python "$evaluate" "checkpoints/$run/best.pt" --split test
+  python "$evaluate" "checkpoints/$run/last.pt" --split val
+  python "$evaluate" "checkpoints/$run/last.pt" --split test
   python choose_cutoff.py "checkpoints/$run/last.pt"
   python "$evaluate" "checkpoints/$run/last.pt" --split val --cutoff
   python "$evaluate" "checkpoints/$run/last.pt" --split test --cutoff
 done
 python summarise_results.py --split test
+python summarise_results.py --split test --last
 python summarise_results.py --split test --cutoff

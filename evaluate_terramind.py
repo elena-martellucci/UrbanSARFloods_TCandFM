@@ -10,7 +10,7 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-from cutoff import chosen_cutoff, predict
+from cutoff import chosen_cutoff, evaluation_name, predict
 from dataset import UrbanSARFloods, UrbanSARFloodsTest
 from metrics import confusion_matrix, scores
 from terramind_model import TerraMindSegmentation
@@ -86,7 +86,7 @@ def main():
     model.load_state_dict(state["model"])
 
     cutoff = chosen_cutoff(args.checkpoint, state) if args.cutoff else None
-    output_name = f"{args.split}_cutoff" if args.cutoff else args.split
+    output_name = evaluation_name(args.split, args.checkpoint, args.cutoff)
 
     if args.split == "val":
         tiles = UrbanSARFloods(

@@ -9,14 +9,19 @@ import matplotlib.pyplot as plt
 import numpy as np
 import torch
 from matplotlib.colors import ListedColormap
+from torch.utils.data import DataLoader
 
+from choose_cutoff import load_run
+from cutoff import chosen_cutoff, predict
 from dataset import IGNORE_LABEL, UrbanSARFloods, UrbanSARFloodsTest
-from temporal_features import CHANNEL_NAMES, POST_INTENSITY_VV, add_all_differences, prepare_input
-from train_unet import build_model
+from temporal_features import CHANNEL_NAMES, POST_INTENSITY_VV, add_all_differences
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("tile", help="Tile name as in val_tiles.csv or test_tiles.csv, for example 20230805_Hebei_1_ID_0_13")
-parser.add_argument("--checkpoints", nargs="+", required=True, help="One or more checkpoints to compare")
+parser.add_argument("--checkpoints", nargs="+", required=True,
+                    help="One or more U-Net or TerraMind checkpoints to compare")
+parser.add_argument("--cutoff", action="store_true",
+                    help="Use the flooded-urban cut-off that choose_cutoff.py chose for each checkpoint")
 parser.add_argument("--split", choices=("train", "val", "test"), default="test")
 parser.add_argument("--data-root", help="Default: data/urban_sar_floods or, for test, data/urban_sar_floods_test")
 parser.add_argument("--output", help="Image to write (default: results/failures/<tile>.png)")
@@ -58,22 +63,26 @@ axes[0, 3].set_title("Ground truth")
 axes[0, 0].set_ylabel("Input", fontsize=12)
 
 for row, checkpoint in enumerate(args.checkpoints, start=1):
-    state = torch.load(checkpoint, map_location="cpu")
+    state = torch.load(checkpoint, map_location="cpu", weights_only=False)
     config = state["config"]
-    model = build_model(config["encoder"], config["differences"])
-    model.load_state_dict(state["model"])
+    cutoff = chosen_cutoff(checkpoint, state) if args.cutoff else None
+    model, windows = load_run(state, [(image, labels)], "cpu")
     model.eval()
     with torch.no_grad():
-        logits = model(torch.from_numpy(prepare_input(image, config["differences"])).unsqueeze(0))
-    predictions = logits.argmax(dim=1)[0].numpy()
+        logits = torch.cat([model(*inputs) for *inputs, _ in DataLoader(windows, batch_size=4)])
+    per_side = int(len(logits) ** 0.5)
+    logits = torch.cat([torch.cat(list(logits[start:start + per_side]), dim=2)
+                        for start in range(0, len(logits), per_side)], dim=1)
+    predictions = predict(logits.unsqueeze(0), cutoff)[0].numpy()
+    title = f"{config['name']}, epoch {state['epoch']}, " + (f"cut-off {cutoff}" if args.cutoff else "highest class")
 
     predicted = axes[row, 0].imshow(np.ma.masked_where(missing, predictions), cmap=class_colours, vmin=-0.5,
                                     vmax=2.5, interpolation="nearest")
     figure.colorbar(predicted, ax=axes[row, 0], location="bottom", ticks=[0, 1, 2]).ax.set_xticklabels(class_names)
     axes[row, 0].set_title("Prediction")
-    axes[row, 0].set_ylabel(f"{config['name']}, epoch {state['epoch']}", fontsize=12)
+    axes[row, 0].set_ylabel(title, fontsize=11)
 
-    print(f"{config['name']}, epoch {state['epoch']}:")
+    print(f"{title}:")
     for column, label in ((1, 2), (2, 1)):
         errors = np.zeros(labels.shape, dtype=np.int64)
         errors[(predictions == label) & (labels == label)] = 1
@@ -94,7 +103,7 @@ for axis in axes.flat:
     axis.set_yticks([])
 
 figure.suptitle(args.tile)
-output = Path(args.output or f"results/failures/{args.tile}.png")
+output = Path(args.output or f"results/failures/{args.tile}{'_cutoff' if args.cutoff else ''}.png")
 output.parent.mkdir(parents=True, exist_ok=True)
 figure.savefig(output, dpi=100)
 print("Saved", output)

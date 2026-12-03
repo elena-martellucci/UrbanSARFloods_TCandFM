@@ -9,10 +9,10 @@ from pathlib import Path
 import torch
 from torch.utils.data import DataLoader
 
-from cutoff import chosen_cutoff
+from cutoff import chosen_cutoff, evaluation_name
 from dataset import UrbanSARFloods, UrbanSARFloodsTest
 from metrics import scores
-from train_unet import PreparedTiles, build_model, confusion_per_tile, pick_device
+from train_unet import PreparedTiles, build_model, confusion_per_tile, model_label, pick_device
 
 COLUMNS = ("FU_f1", "FU_precision", "FU_recall", "FO_f1", "NF_f1", "macro_f1")
 
@@ -35,7 +35,7 @@ def main():
     model = build_model(config["encoder"], config["differences"]).to(device)
     model.load_state_dict(state["model"])
     cutoff = chosen_cutoff(args.checkpoint, state) if args.cutoff else None
-    output = f"{args.split}_cutoff" if args.cutoff else args.split
+    output = evaluation_name(args.split, args.checkpoint, args.cutoff)
 
     if args.split == "val":
         tiles = UrbanSARFloods(args.data_root or "data/urban_sar_floods", "val")
@@ -55,7 +55,7 @@ def main():
     results = Path("results/runs") / config["name"]
     results.mkdir(parents=True, exist_ok=True)
     (results / f"{output}.json").write_text(json.dumps({
-        "model": "unet",
+        "model": model_label(config),
         "differences": config["differences"],
         "seed": config["seed"],
         "epoch": state["epoch"],

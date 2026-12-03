@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from cutoff import add_evaluation_choice, chosen_evaluation
 from metrics import scores
 from temporal_features import CHANNELS
 
@@ -13,17 +14,20 @@ METRICS = ("FU_f1", "FU_precision", "FU_recall", "FO_f1", "NF_f1", "macro_f1")
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--split", choices=("val", "test"), default="test")
-parser.add_argument("--cutoff", action="store_true",
-                    help="Summarise the evaluations made with the chosen flooded-urban cut-off")
+add_evaluation_choice(parser)
 parser.add_argument("--runs", default="results/runs")
 args = parser.parse_args()
 
-file_name = f"{args.split}_cutoff.json" if args.cutoff else f"{args.split}.json"
+stem, decision = chosen_evaluation(args)
+file_name = f"{stem}.json"
 runs = {}
+pooled = {}
 for path in sorted(Path(args.runs).glob(f"*/{file_name}")):
     run = json.loads(path.read_text())
     runs.setdefault((run["model"], run["differences"]), []).append(
         {event: scores(confusion) for event, confusion in run["confusion"].items()})
+    pooled.setdefault((run["model"], run["differences"]), []).append(
+        scores(np.sum(list(run["confusion"].values()), axis=0)))
 if not runs:
     parser.error(f"No {file_name} files in {args.runs}. Run evaluate_unet.py or evaluate_terramind.py first.")
 runs = dict(sorted(runs.items(), key=lambda item: (item[0][0] != "unet", item[0][0], list(CHANNELS).index(item[0][1]))))
@@ -63,13 +67,19 @@ def table(title, columns, rows):
 
 
 labels = {configuration: f"{configuration[0]} + {configuration[1]}" for configuration in runs}
-print(f"Split: {args.split} | decision: {'chosen cut-off' if args.cutoff else 'highest class'}"
-      f" | events: {len(events)} | runs per configuration:",
+print(f"Split: {args.split} | {decision} | events: {len(events)} | runs per configuration:",
       {labels[configuration]: len(seeds) for configuration, seeds in runs.items()})
 
 table("Mean over events (mean ± standard deviation over seeds)", METRICS,
       [(labels[configuration], [cell(finite_mean(per_seed(configuration, metric)),
                                      np.std(per_seed(configuration, metric), ddof=1) if len(seeds) > 1 else np.nan)
+                                for metric in METRICS])
+       for configuration, seeds in runs.items()])
+
+table("All pixels of all events together (mean ± standard deviation over seeds)", METRICS,
+      [(labels[configuration], [cell(np.mean([seed[metric] for seed in pooled[configuration]]),
+                                     np.std([seed[metric] for seed in pooled[configuration]], ddof=1)
+                                     if len(seeds) > 1 else np.nan)
                                 for metric in METRICS])
        for configuration, seeds in runs.items()])
 

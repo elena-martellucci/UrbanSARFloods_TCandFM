@@ -59,8 +59,13 @@ def pick_device(name):
     return "mps" if torch.backends.mps.is_available() else "cpu"
 
 
-def build_model(encoder, differences):
-    return smp.Unet(encoder_name=encoder, encoder_weights=None, in_channels=len(CHANNELS[differences]), classes=3)
+def build_model(encoder, differences, weights=None):
+    return smp.Unet(encoder_name=encoder, encoder_weights=weights, in_channels=len(CHANNELS[differences]), classes=3)
+
+
+def model_label(config):
+    weights = config.get("encoder_weights")
+    return f"unet_{weights}" if weights else "unet"
 
 
 @torch.no_grad()
@@ -82,6 +87,8 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--name", help="Run name (default: unet_<differences>_seed<seed>)")
     parser.add_argument("--encoder", default="resnet34")
+    parser.add_argument("--encoder-weights",
+                        help="Pretrained encoder weights, for example imagenet (default: train from scratch)")
     parser.add_argument("--epochs", type=int, default=100)
     parser.add_argument("--batch-size", type=int, default=12)
     parser.add_argument("--crop-size", type=int, default=256)
@@ -96,7 +103,7 @@ def main():
     parser.add_argument("--resume", action="store_true", help="Continue from the last checkpoint of this run")
     args = parser.parse_args()
 
-    args.name = args.name or f"unet_{args.differences}_seed{args.seed}"
+    args.name = args.name or f"{model_label(vars(args))}_{args.differences}_seed{args.seed}"
     if args.class_weights is None:
         class_pixels = np.array(json.loads(NORMALISATION.read_text())["class_pixels"])
         args.class_weights = np.sqrt(class_pixels[0] / class_pixels).round(2).tolist()
@@ -121,7 +128,7 @@ def main():
     val_loader = DataLoader(val_set, batch_size=args.batch_size, num_workers=args.workers,
                             persistent_workers=keep_workers)
 
-    model = build_model(args.encoder, args.differences).to(device)
+    model = build_model(args.encoder, args.differences, args.encoder_weights).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.learning_rate, weight_decay=args.weight_decay)
     criterion = nn.CrossEntropyLoss(weight=torch.tensor(args.class_weights, dtype=torch.float32, device=device),
                                     ignore_index=IGNORE_LABEL)
@@ -139,7 +146,8 @@ def main():
         with open(results / "history.csv", "w", newline="") as file:
             csv.writer(file).writerow(HISTORY_COLUMNS)
 
-    print(f"Run {args.name} | device {device} | input channels {len(CHANNELS[args.differences])}"
+    print(f"Run {args.name} | device {device} | encoder weights {args.encoder_weights or 'none'}"
+          f" | input channels {len(CHANNELS[args.differences])}"
           f" | train tiles {len(train_set)} | val tiles {len(val_set)}", flush=True)
     print("Class weights [NF, FO, FU]:", [round(weight, 3) for weight in args.class_weights], flush=True)
 
