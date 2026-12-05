@@ -1,0 +1,22 @@
+{
+  "data_root": "data/urban_sar_floods",
+  "differences": "none",
+  "seed": 1,
+  "name": "terramind_none_seed1",
+  "epochs": 100,
+  "batch_size": 12,
+  "crop_size": 256,
+  "learning_rate": 0.0001,
+  "weight_decay": 0.0001,
+  "class_weights": [
+    1.0,
+    7.36,
+    51.85
+  ],
+  "validate_every": 1,
+  "max_tiles": null,
+  "fu_fraction": null,
+  "fu_indices": "data/fu_train_indices.npy",
+  "workers": 2,
+  "resume": true
+}
