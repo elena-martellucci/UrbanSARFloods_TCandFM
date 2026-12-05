@@ -8,9 +8,9 @@ from terramind_inputs import prepare_terramind_inputs
 
 
 class PreparedTerraMindTiles(Dataset):
-    def __init__(self, tiles, use_differences=False, crop_size=None):
+    def __init__(self, tiles, differences="none", crop_size=None):
         self.tiles = tiles
-        self.use_differences = use_differences
+        self.differences = differences
         self.crop_size = crop_size
 
     def __len__(self):
@@ -30,7 +30,7 @@ class PreparedTerraMindTiles(Dataset):
 
         # Produce the three inputs for TerraMind.
         before, after, auxiliary = prepare_terramind_inputs(
-            image, use_differences=self.use_differences
+            image, differences=self.differences
         )
 
         before = torch.from_numpy(before)

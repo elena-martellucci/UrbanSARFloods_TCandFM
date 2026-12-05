@@ -9,7 +9,7 @@ S1_MEAN = np.array([-12.599, -20.293], dtype=np.float32)[:, None, None]
 S1_STD = np.array([5.195, 5.890], dtype=np.float32)[:, None, None]
 
 
-def prepare_terramind_inputs(image, use_differences=False):
+def prepare_terramind_inputs(image, differences="none"):
     """Return pre-intensity, post-intensity, and auxiliary inputs."""
     if image.shape[0] != 8:
         raise ValueError(f"Expected eight radar bands, got {image.shape}")
@@ -23,10 +23,9 @@ def prepare_terramind_inputs(image, use_differences=False):
     after = (after - S1_MEAN) / S1_STD
 
     # Reuse Beyza's training-set normalization for auxiliary inputs.
-    mode = "intensity" if use_differences else "none"
-    prepared = prepare_input(image, mode)
-    indices = [0, 1, 2, 3, 8, 9] if use_differences else [0, 1, 2, 3]
-    auxiliary = prepared[indices]
+    prepared = prepare_input(image, differences)
+    coherence_bands, difference_maps = prepared[:4], prepared[8:]
+    auxiliary = np.concatenate([coherence_bands, difference_maps])
 
     # Fill remaining missing inputs after normalization.
     before = np.nan_to_num(before, nan=0.0)

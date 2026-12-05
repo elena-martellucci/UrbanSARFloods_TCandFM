@@ -13,6 +13,7 @@ from torch.utils.data import DataLoader
 from cutoff import chosen_cutoff, evaluation_name, predict
 from dataset import UrbanSARFloods, UrbanSARFloodsTest
 from metrics import confusion_matrix, scores
+from temporal_features import CHANNELS
 from terramind_model import TerraMindSegmentation
 from train_terramind import ValidationWindows
 
@@ -77,11 +78,11 @@ def main():
     config = state["config"]
     differences = config["differences"]
 
-    if differences not in ("none", "intensity"):
+    if differences not in CHANNELS:
         parser.error(f"Unsupported TerraMind differences: {differences}")
 
     model = TerraMindSegmentation(
-        use_differences=(differences == "intensity")
+        differences=differences
     ).to(device)
     model.load_state_dict(state["model"])
 
@@ -106,7 +107,7 @@ def main():
     # Each source tile is evaluated as four 256x256 windows.
     windows = ValidationWindows(
         tiles,
-        use_differences=(differences == "intensity"),
+        differences=differences,
         window_size=256,
     )
 

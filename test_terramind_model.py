@@ -6,6 +6,7 @@ import torch
 from torch.nn import functional as F
 
 from dataset import IGNORE_LABEL, UrbanSARFloods
+from temporal_features import CHANNELS
 from terramind_inputs import prepare_terramind_inputs
 from terramind_model import TerraMindSegmentation
 
@@ -14,7 +15,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--data-root", default="data/smoke_flooded")
     parser.add_argument("--index", type=int, default=0)
-    parser.add_argument("--differences", action="store_true")
+    parser.add_argument("--differences", choices=tuple(CHANNELS), default="none")
     args = parser.parse_args()
 
     if not torch.cuda.is_available():
@@ -33,7 +34,7 @@ def main():
     print(f"Missing pixels: {missing}/{labels.size} ({missing / labels.size:.2%})")
 
     before, after, auxiliary = prepare_terramind_inputs(
-        image, use_differences=args.differences
+        image, differences=args.differences
     )
 
     device = "cuda"
@@ -44,7 +45,7 @@ def main():
 
     print("Loading TerraMind...", flush=True)
     model = TerraMindSegmentation(
-        use_differences=args.differences
+        differences=args.differences
     ).to(device)
 
     
@@ -81,7 +82,7 @@ def main():
         for p in model.encoder.parameters()
     )
 
-    print("Mode:", "E4" if args.differences else "E2")
+    print("Differences:", args.differences)
     print("Output:", tuple(logits.shape))
     print("Loss:", loss.item())
     print("Auxiliary weights updated:", auxiliary_updated)

@@ -3,12 +3,13 @@ set -euo pipefail
 
 # Usage: ./run_terramind_experiments.sh none 0
 #        ./run_terramind_experiments.sh intensity 0
+#        ./run_terramind_experiments.sh coherence 0
 
-DIFFERENCES="${1:?Specify none or intensity}"
+DIFFERENCES="${1:?Specify none, intensity, coherence or both}"
 SEED="${2:?Specify seed}"
 
-if [[ "$DIFFERENCES" != "none" && "$DIFFERENCES" != "intensity" ]]; then
-    echo "Differences must be none or intensity"
+if [[ ! "$DIFFERENCES" =~ ^(none|intensity|coherence|both)$ ]]; then
+    echo "Differences must be none, intensity, coherence or both"
     exit 1
 fi
 

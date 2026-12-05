@@ -25,9 +25,8 @@ def load_run(state, tiles, device):
     else:
         from terramind_model import TerraMindSegmentation
         from train_terramind import ValidationWindows
-        with_differences = config["differences"] == "intensity"
-        model = TerraMindSegmentation(use_differences=with_differences)
-        prepared = ValidationWindows(tiles, use_differences=with_differences)
+        model = TerraMindSegmentation(config["differences"])
+        prepared = ValidationWindows(tiles, config["differences"])
     model.load_state_dict(state["model"])
     return model.to(device), prepared
 

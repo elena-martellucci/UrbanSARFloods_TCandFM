@@ -5,11 +5,13 @@ from torch import nn
 from torch.nn import functional as F
 from terratorch import BACKBONE_REGISTRY
 
+from temporal_features import CHANNELS
+
 
 class TerraMindSegmentation(nn.Module):
-    def __init__(self, use_differences=False):
+    def __init__(self, differences="none"):
         super().__init__()
-        self.use_differences = use_differences
+        self.differences = differences
 
         # Shared pretrained encoder, frozen for both time points.
         self.encoder = BACKBONE_REGISTRY.build(
@@ -23,7 +25,8 @@ class TerraMindSegmentation(nn.Module):
         self.after_projection = nn.Conv2d(192, 32, 1)
 
         # Preserve full-resolution coherence / difference features.
-        branch_channels = 6 if use_differences else 4
+        difference_maps = len(CHANNELS[differences]) - len(CHANNELS["none"])
+        branch_channels = 4 + difference_maps
         self.auxiliary = nn.Sequential(
             nn.Conv2d(branch_channels, 32, 3, padding=1),
             nn.ReLU(),

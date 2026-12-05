@@ -14,6 +14,7 @@ from torch.utils.data import DataLoader, Dataset, Subset
 
 from dataset import IGNORE_LABEL, UrbanSARFloods
 from metrics import confusion_matrix, scores
+from temporal_features import CHANNELS
 from terramind_dataset import PreparedTerraMindTiles
 from terramind_inputs import prepare_terramind_inputs
 from terramind_model import TerraMindSegmentation
@@ -30,9 +31,9 @@ HISTORY_COLUMNS = (
 class ValidationWindows(Dataset):
     """Evaluate every pixel using non-overlapping 256x256 windows."""
 
-    def __init__(self, tiles, use_differences, window_size=256):
+    def __init__(self, tiles, differences, window_size=256):
         self.tiles = tiles
-        self.use_differences = use_differences
+        self.differences = differences
         self.window_size = window_size
 
         # UrbanSARFloods tiles are 512x512.
@@ -59,7 +60,7 @@ class ValidationWindows(Dataset):
         labels = labels[row:row + size, col:col + size]
 
         before, after, auxiliary = prepare_terramind_inputs(
-            image, use_differences=self.use_differences
+            image, differences=self.differences
         )
 
         return (
@@ -112,7 +113,7 @@ def main():
     )
     parser.add_argument(
         "--differences",
-        choices=("none", "intensity"),
+        choices=tuple(CHANNELS),
         default="none",
     )
     parser.add_argument("--seed", type=int, default=0)
@@ -166,7 +167,6 @@ def main():
     args.name = args.name or (
         f"terramind_{args.differences}_seed{args.seed}"
     )
-    use_differences = args.differences == "intensity"
 
     random.seed(args.seed)
     np.random.seed(args.seed)
@@ -199,13 +199,13 @@ def main():
 
     train_set = PreparedTerraMindTiles(
         train_tiles,
-        use_differences=use_differences,
+        differences=args.differences,
         crop_size=args.crop_size,
     )
 
     val_set = ValidationWindows(
         val_tiles,
-        use_differences=use_differences,
+        differences=args.differences,
         window_size=256,
     )
 
@@ -244,7 +244,7 @@ def main():
     print("Loading pretrained TerraMind Tiny...", flush=True)
 
     model = TerraMindSegmentation(
-        use_differences=use_differences
+        differences=args.differences
     ).to(device)
 
     trainable = [
