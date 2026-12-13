@@ -6,6 +6,21 @@ Urban Computing | Group 15
 
 We investigate urban flood segmentation using Sentinel-1 SAR imagery. We compare a conventional U-Net and a pretrained SAR-capable foundation model, each with and without explicit temporal-change features. We evaluate performance on held-out flood events.
 
+## Results
+
+Flooded-urban F1 on the three held-out test floods, as the mean over the floods, with the mean ± standard deviation over three seeds:
+
+| Model and input | Best epoch, highest class | Final epoch, chosen cut-off |
+| --- | ---: | ---: |
+| U-Net | 0.272 ± 0.044 | 0.280 ± 0.014 |
+| U-Net + intensity differences | 0.239 ± 0.015 | 0.241 ± 0.043 |
+| U-Net + coherence differences | 0.239 ± 0.039 | 0.251 ± 0.021 |
+| TerraMind | 0.393 ± 0.033 | 0.436 ± 0.024 |
+| TerraMind + intensity differences | 0.414 ± 0.060 | 0.425 ± 0.031 |
+| TerraMind + coherence differences | 0.400 ± 0.055 | 0.421 ± 0.012 |
+
+TerraMind is ahead of the U-Net by 0.12 to 0.16, and every TerraMind run beats every U-Net run. The difference maps change the flooded-urban F1 by −0.04 to +0.02, so they give no gain in either model. The interaction is 0.053 ± 0.048 for intensity differences with the highest class and 0.028 ± 0.035 with the cut-off, which is about one standard error from zero. `python summarise_results.py --split test` prints these tables from the files in `results/runs`, and `--cutoff` gives the second column.
+
 ## Setup
 
 Use Python 3.11 or newer. The data loader was tested with Python 3.11.
@@ -166,7 +181,7 @@ python train_unet.py --differences none --seed 0
 | `none` | 8 | E1, reproduction baseline |
 | `intensity` | 10 | E3 |
 | `coherence` | 10 | Temporal ablation |
-| `both` | 12 | Temporal ablation |
+| `both` | 12 | Temporal ablation, not run |
 
 The defaults follow the paper: 100 epochs, random 256 × 256 crops with flips and 90° rotations, batch size 12, Adam with learning rate 1e-5 and weight decay 1e-4, and weighted cross-entropy. The paper does not state the encoder or the class weights. We use a ResNet-34 encoder trained from scratch and the square root of the inverse class frequency as weights (1, 7.36 and 51.85 for non-flooded, flooded open and flooded urban); change them with `--encoder` and `--class-weights`. Each run writes `results/runs/<run>/history.csv` and keeps the checkpoint with the highest validation flooded-urban F1 in `checkpoints/<run>/best.pt`. One epoch with validation takes about 71 seconds on the RTX 4060 and about 2.7 minutes on an Apple M1 Max.
 
@@ -199,7 +214,7 @@ python summarise_results.py --split test --cutoff
 
 With `--cutoff`, `evaluate_unet.py` and `evaluate_terramind.py` apply the cut-off chosen for that checkpoint and write `<split>_cutoff.json` and `<split>_cutoff_tiles.csv`. Without it, `last.pt` is written to `<split>_last.json`, so the best-epoch files are kept. `summarise_results.py` reads the three sets with no option, `--last` and `--cutoff`. `./evaluate_runs.sh` does every step for the named runs: `best.pt` and `last.pt` with the highest class and `last.pt` with its cut-off, on the validation tiles and the test frames.
 
-On seed 0 the final checkpoint with its cut-off reaches a validation flooded-urban F1 of 0.454 for the baseline and 0.432 with intensity differences, against 0.312 and 0.286 for the best epoch with the highest class.
+Over three seeds the final checkpoint with its cut-off reaches a validation flooded-urban F1 of 0.444 for the baseline and 0.440 with intensity differences, against 0.290 and 0.316 for the best epoch with the highest class.
 
 ```bash
 python analyse_tiles.py --split test
