@@ -7,16 +7,20 @@ from terratorch import BACKBONE_REGISTRY
 
 from temporal_features import CHANNELS
 
+ENCODER_WEIGHTS = ("pretrained", "random")
+
 
 class TerraMindSegmentation(nn.Module):
-    def __init__(self, differences="none"):
+    def __init__(self, differences="none", encoder_weights="pretrained"):
         super().__init__()
+        if encoder_weights not in ENCODER_WEIGHTS:
+            raise ValueError(f"Unknown encoder weights: {encoder_weights}")
         self.differences = differences
 
-        # Shared pretrained encoder, frozen for both time points.
+        # Shared encoder, pretrained or random, frozen for both time points.
         self.encoder = BACKBONE_REGISTRY.build(
             "terramind_v1_tiny",
-            pretrained=True,
+            pretrained=encoder_weights == "pretrained",
             modalities=["S1GRD"],
         ).eval().requires_grad_(False)
 
@@ -92,3 +96,15 @@ class TerraMindSegmentation(nn.Module):
         )
 
         return self.decoder(features)
+
+
+def build_terramind(config):
+    return TerraMindSegmentation(
+        differences=config["differences"],
+        encoder_weights=config.get("encoder_weights", "pretrained"),
+    )
+
+
+def terramind_label(config):
+    weights = config.get("encoder_weights", "pretrained")
+    return "terramind" if weights == "pretrained" else f"terramind_{weights}"

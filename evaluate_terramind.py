@@ -14,7 +14,7 @@ from cutoff import chosen_cutoff, evaluation_name, predict
 from dataset import UrbanSARFloods, UrbanSARFloodsTest
 from metrics import confusion_matrix, scores
 from temporal_features import CHANNELS
-from terramind_model import TerraMindSegmentation
+from terramind_model import build_terramind, terramind_label
 from train_terramind import ValidationWindows
 
 
@@ -81,9 +81,7 @@ def main():
     if differences not in CHANNELS:
         parser.error(f"Unsupported TerraMind differences: {differences}")
 
-    model = TerraMindSegmentation(
-        differences=differences
-    ).to(device)
+    model = build_terramind(config).to(device)
     model.load_state_dict(state["model"])
 
     cutoff = chosen_cutoff(args.checkpoint, state) if args.cutoff else None
@@ -137,7 +135,7 @@ def main():
     results.mkdir(parents=True, exist_ok=True)
 
     output = {
-        "model": "terramind",
+        "model": terramind_label(config),
         "differences": differences,
         "seed": config["seed"],
         "epoch": state["epoch"],

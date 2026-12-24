@@ -23,12 +23,19 @@ def load_run(state, tiles, device):
         model = build_model(config["encoder"], config["differences"])
         prepared = PreparedTiles(tiles, config["differences"])
     else:
-        from terramind_model import TerraMindSegmentation
+        from terramind_model import build_terramind
         from train_terramind import ValidationWindows
-        model = TerraMindSegmentation(config["differences"])
+        model = build_terramind(config)
         prepared = ValidationWindows(tiles, config["differences"])
     model.load_state_dict(state["model"])
     return model.to(device), prepared
+
+
+def run_label(config):
+    if "encoder" in config:
+        return model_label(config)
+    from terramind_model import terramind_label
+    return terramind_label(config)
 
 
 @torch.no_grad()
@@ -85,7 +92,7 @@ def main():
         output = cutoff_file(checkpoint, config)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps({
-            "model": model_label(config) if "encoder" in config else "terramind",
+            "model": run_label(config),
             "differences": config["differences"],
             "seed": config["seed"],
             "epoch": state["epoch"],

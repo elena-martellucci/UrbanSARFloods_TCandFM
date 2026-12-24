@@ -53,17 +53,24 @@ def cell(mean, spread):
     return f"{mean:.3f} ± {spread:.3f}" if np.isfinite(spread) else f"{mean:.3f}"
 
 
+def difference(first, second, event=None):
+    first_scores = per_seed(first, "FU_f1", event)
+    second_scores = per_seed(second, "FU_f1", event)
+    return (finite_mean(first_scores) - finite_mean(second_scores),
+            variance_of_mean(first_scores) + variance_of_mean(second_scores))
+
+
 def gain(model, differences, event=None):
-    with_maps = per_seed((model, differences), "FU_f1", event)
-    without = per_seed((model, "none"), "FU_f1", event)
-    return finite_mean(with_maps) - finite_mean(without), variance_of_mean(with_maps) + variance_of_mean(without)
+    return difference((model, differences), (model, "none"), event)
 
 
 def table(title, columns, rows):
+    name_width = max([28] + [len(name) + 2 for name, _ in rows])
+    width = max([24] + [len(column) + 2 for column in columns])
     print(f"\n{title}")
-    print(f"{'':<28}" + "".join(f"{column:>24}" for column in columns))
+    print(f"{'':<{name_width}}" + "".join(f"{column:>{width}}" for column in columns))
     for name, cells in rows:
-        print(f"{name:<28}" + "".join(f"{value:>24}" for value in cells))
+        print(f"{name:<{name_width}}" + "".join(f"{value:>{width}}" for value in cells))
 
 
 labels = {configuration: f"{configuration[0]} + {configuration[1]}" for configuration in runs}
@@ -88,6 +95,17 @@ table("FU F1 per event (mean ± standard deviation over seeds)", labels.values()
                      np.std(per_seed(configuration, "FU_f1", event), ddof=1) if len(seeds) > 1 else np.nan)
                 for configuration, seeds in runs.items()])
        for event in events])
+
+leads = [((model, "none"), ("unet", "none")) for model, differences in runs
+         if model != "unet" and differences == "none" and ("unet", "none") in runs]
+leads += [((model, "none"), (f"{model}_random", "none")) for model, differences in runs
+          if differences == "none" and (f"{model}_random", "none") in runs]
+if leads:
+    table("Lead in FU F1 between models without difference maps (lead ± standard error from seed variance)",
+          [f"{first[0]} - {second[0]}" for first, second in leads],
+          [(event or "Mean over events", [cell(mean, np.sqrt(variance)) for mean, variance in
+                                          (difference(first, second, event) for first, second in leads)])
+           for event in (None, *events)])
 
 with_maps = [configuration for configuration in runs if configuration[1] != "none" and (configuration[0], "none") in runs]
 if with_maps:

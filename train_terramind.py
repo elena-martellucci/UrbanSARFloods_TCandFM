@@ -17,7 +17,7 @@ from metrics import confusion_matrix, scores
 from temporal_features import CHANNELS
 from terramind_dataset import PreparedTerraMindTiles
 from terramind_inputs import prepare_terramind_inputs
-from terramind_model import TerraMindSegmentation
+from terramind_model import ENCODER_WEIGHTS, TerraMindSegmentation, terramind_label
 from fu_sampler import build_fu_sampler
 
 
@@ -116,6 +116,12 @@ def main():
         choices=tuple(CHANNELS),
         default="none",
     )
+    parser.add_argument(
+        "--encoder-weights",
+        choices=ENCODER_WEIGHTS,
+        default="pretrained",
+        help="random keeps the architecture without the pretraining, as a control.",
+    )
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--name")
 
@@ -165,7 +171,7 @@ def main():
         parser.error("Class weights must be positive.")
 
     args.name = args.name or (
-        f"terramind_{args.differences}_seed{args.seed}"
+        f"{terramind_label(vars(args))}_{args.differences}_seed{args.seed}"
     )
 
     random.seed(args.seed)
@@ -241,10 +247,14 @@ def main():
         val_set, shuffle=False, **loader_options
     )
 
-    print("Loading pretrained TerraMind Tiny...", flush=True)
+    print(
+        f"Loading TerraMind Tiny with {args.encoder_weights} encoder weights...",
+        flush=True,
+    )
 
     model = TerraMindSegmentation(
-        differences=args.differences
+        differences=args.differences,
+        encoder_weights=args.encoder_weights,
     ).to(device)
 
     trainable = [
@@ -290,6 +300,9 @@ def main():
         ):
             if previous[key] != getattr(args, key):
                 parser.error(f"Cannot resume: {key} has changed.")
+
+        if previous.get("encoder_weights", "pretrained") != args.encoder_weights:
+            parser.error("Cannot resume: encoder_weights has changed.")
 
         model.load_state_dict(state["model"])
         optimizer.load_state_dict(state["optimizer"])

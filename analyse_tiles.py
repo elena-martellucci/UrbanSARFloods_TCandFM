@@ -89,6 +89,8 @@ def main():
              if differences != "none" and (model, "none") in counts]
     pairs += [(("unet", "none"), (model, "none")) for model, differences in counts
               if model != "unet" and differences == "none" and ("unet", "none") in counts]
+    pairs += [((f"{model}_random", "none"), (model, "none")) for model, differences in counts
+              if differences == "none" and (f"{model}_random", "none") in counts]
     for before, after in pairs:
         change = mean[after][:, 1:].sum(axis=1) - mean[before][:, 1:].sum(axis=1)
         for title, order in ((f"fewer errors with {labels[after]} than with {labels[before]}", np.argsort(change)),

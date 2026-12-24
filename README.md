@@ -162,6 +162,19 @@ Mean change per class over the 471 flooded-urban training tiles, from `check_ban
 
 Intensity change is post-event minus pre-event, and coherence drop is pre-event minus co-event. The intensity differences separate flooded open areas clearly. Within these tiles, flooded urban pixels differ from non-flooded pixels by less than 1 dB on average, while their coherence drop is about three times larger. This matches how the paper made the labels: flooded open areas from intensity change detection, and flooded urban areas from a coherence drop above 0.3 in built-up areas.
 
+### Change per flood
+
+```bash
+python analyse_flood_differences.py
+python analyse_flood_differences.py --split test
+```
+
+The script compares, flood by flood, each class with the non-flooded pixels in the same tiles, using the 690 training and validation tiles that hold flooded urban, or the test windows that do. It writes the class means and standard deviations to `results/temporal/flood_differences_<split>.csv` and plots every split it has numbers for.
+
+![Difference of each class to the non-flooded pixels in the same tiles, per flood](results/temporal/flood_differences.png)
+
+Flooded open areas get darker than the non-flooded pixels in all 15 floods, by 1.6 to 3.0 standard deviations in VV. For flooded urban areas the intensity change is small and its sign depends on the flood: over the 11 floods with at least 1,000 flooded-urban pixels, VV is higher in 9 and lower in 2 (−0.49 to +0.76 standard deviations), and VH is higher in 4 and lower in 7. The VV coherence drop is larger over flooded urban areas in all 11 floods, but by 0.17 to 3.85 standard deviations depending on the flood.
+
 ## Normalisation
 
 ```bash
@@ -242,6 +255,14 @@ python train_unet.py --encoder-weights imagenet --seed 0
 `train_terramind.py` trains E2 (`none`) and E4 (`intensity`). The pretrained TerraMind Tiny encoder stays frozen and reads the pre-event and the post-event intensity pair (VV, VH) separately, each normalised with TerraMind's own Sentinel-1 statistics. Its 16 × 16 token features are reduced from 192 to 32 channels and upsampled to the 256 × 256 crop. A small trainable branch reads the four coherence bands at full resolution, plus the two intensity differences in E4. The projected pre-event and post-event features are concatenated with the auxiliary features and passed through a three-layer convolutional decoder to predict the three segmentation classes. The projection layers, auxiliary branch, and decoder are trained, while the pretrained TerraMind encoder remains frozen. `./run_terramind_experiments.sh coherence 0` gives the branch the two coherence-difference maps instead, and `both` gives it all four maps.
 
 `run_terramind_experiments.sh` trains one run for 100 epochs with batch size 12, learning rate 1e-4 and the same class weights as the U-Net, which takes about 3 hours on the RTX 4060. Validation and test tiles are scored as four 256 × 256 windows each. The results use the same files as the U-Net runs, so the summaries compare both models and report the interaction.
+
+### Pretraining control
+
+```bash
+for seed in 0 1 2; do ./run_terramind_experiments.sh none $seed random && ./evaluate_runs.sh terramind_random_none_seed$seed; done
+```
+
+The trainable part of the TerraMind model has 0.12 million parameters, against 24.5 million in the U-Net, so its lead could come from the smaller model as well as from the pretraining. `random` trains the same model with a randomly initialised encoder that stays frozen, so only the pretraining differs from E2. The runs are saved as `terramind_random_none_seed<seed>`, and `summarise_results.py` and `bootstrap_results.py` split TerraMind's lead over the U-Net into the lead of this control over the U-Net and the lead of the pretrained encoder over the random one.
 
 ## U-Net smoke test
 

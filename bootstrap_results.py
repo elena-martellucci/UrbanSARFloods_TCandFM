@@ -51,6 +51,8 @@ def main():
     rows += [(f"{labels[key]}, gain from the maps", gain, True) for key, gain in gains.items()]
     rows += [(f"{labels[key]}, ahead of unet + none", f1[key] - f1[("unet", "none")], True)
              for key in counts if key[0] != "unet" and key[1] == "none" and ("unet", "none") in counts]
+    rows += [(f"{model} + none, ahead of {model}_random + none", f1[(model, "none")] - f1[(f"{model}_random", "none")],
+              True) for model, differences in counts if differences == "none" and (f"{model}_random", "none") in counts]
     rows += [(f"Interaction for {key[1]}, {key[0]} gain - unet gain", gain - gains[("unet", key[1])], True)
              for key, gain in gains.items() if key[0] != "unet" and ("unet", key[1]) in gains]
 
