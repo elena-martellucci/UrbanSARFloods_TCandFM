@@ -10,9 +10,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
 
-from analysis.analyse_flood_differences import flood_name
 from analysis.analyse_tiles import load_tiles
 from analysis.bootstrap_results import cell, resampled_f1, summary, table
+from floodseg.data import flood_name
 from floodseg.evaluation import add_evaluation_choice, chosen_evaluation
 
 OUTPUT = Path("results/paper")

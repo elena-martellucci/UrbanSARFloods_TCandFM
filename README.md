@@ -279,9 +279,9 @@ python -m analysis.summarise_results --split test --cutoff
 
 `experiments/choose_cutoff.py` chooses a second decision rule on the validation tiles, for U-Net and TerraMind checkpoints: a pixel is flooded urban when that score is at least a cut-off above the best other class. A cut-off of 0 is the highest-class rule used in training. It prints the scores for cut-offs from -5 to 15, marks the one with the highest flooded-urban F1, and writes the confusion matrix of all 301 cut-offs from -10 to 20 to `results/runs/<run>/cutoff_<checkpoint>.json`.
 
-With `--cutoff`, `experiments/evaluate.py` applies the cut-off chosen for that checkpoint and write `<split>_cutoff.json` and `<split>_cutoff_tiles.csv`. Without it, `last.pt` is written to `<split>_last.json`, so the best-epoch files are kept. `analysis/summarise_results.py` reads the three sets with no option, `--last` and `--cutoff`. `./experiments/evaluate_runs.sh` does every step for the named runs: `best.pt` and `last.pt` with the highest class and `last.pt` with its cut-off, on the validation tiles and the test frames.
+With `--cutoff`, `experiments/evaluate.py` applies the cut-off chosen for that checkpoint and writes `<split>_cutoff.json` and `<split>_cutoff_tiles.csv`. Without it, `last.pt` is written to `<split>_last.json`, so the best-epoch files are kept. `analysis/summarise_results.py` reads the three sets with no option, `--last` and `--cutoff`. `./experiments/evaluate_runs.sh` does every step for the named runs: `best.pt` and `last.pt` with the highest class and `last.pt` with its cut-off, on the validation tiles and the test frames.
 
-Over three seeds the final checkpoint with its cut-off reaches a validation flooded-urban F1 of 0.444 for the baseline and 0.440 with intensity differences, against 0.290 and 0.316 for the best epoch with the highest class.
+Over three seeds and all validation pixels together, the final checkpoint with its cut-off reaches a flooded-urban F1 of 0.444 for the baseline and 0.440 with intensity differences, against 0.290 and 0.316 for the best epoch with the highest class.
 
 ```bash
 python -m analysis.analyse_tiles --split test
@@ -311,6 +311,11 @@ for seed in 0 1 2; do ./experiments/run_terramind_experiments.sh none $seed rand
 The trainable part of the TerraMind model has 0.12 million parameters, against 24.5 million in the U-Net, so its lead could come from the smaller model as well as from the pretraining. `random` trains the same model with a randomly initialised encoder that stays frozen, so only the pretraining differs from E2. The runs are saved as `terramind_random_none_seed<seed>`, and `analysis/summarise_results.py` and `analysis/bootstrap_results.py` split TerraMind's lead over the U-Net into the lead of this control over the U-Net and the lead of the pretrained encoder over the random one.
 
 We trained the three control runs on an Apple M1 Max, at about 3.6 hours per run. The control is no better than the U-Net: −0.051 ± 0.044 [−0.09, 0.00] with the best epoch and −0.017 ± 0.019 [−0.06, 0.02] with the cut-off, while the pretrained encoder leads the random one by 0.172 ± 0.041 [0.06, 0.21] and 0.174 ± 0.022 [0.11, 0.23]. The gain from pretraining is largest on Nova Kakhovka (0.40) and smallest on Weihui (0.03). From the validation tiles to the test floods, the pooled flooded-urban F1 falls by 5% for TerraMind, 36% for the U-Net and 46% for the control, so the pretraining helps most on new floods.
+
+## References
+
+- Zhao, Xiong and Zhu (2024). [UrbanSARFloods: Sentinel-1 SLC-Based Benchmark Dataset for Urban and Open-Area Flood Mapping](https://doi.org/10.1109/CVPRW63382.2024.00047). CVPR Workshops. This is "the paper" in this README.
+- Jakubik et al. (2025). TerraMind: Large-Scale Generative Multimodality for Earth Observation. ICCV.
 
 ## Team
 

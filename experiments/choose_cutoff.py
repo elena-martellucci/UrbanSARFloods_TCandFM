@@ -9,10 +9,9 @@ import torch
 from torch.utils.data import DataLoader
 
 from floodseg.data import IGNORE_LABEL, UrbanSARFloods
-from floodseg.evaluation import cutoff_file, scores
+from floodseg.evaluation import SCORE_COLUMNS, cutoff_file, scores
 from floodseg.models import load_run, pick_device, run_label
 
-COLUMNS = ("FU_f1", "FU_precision", "FU_recall", "FO_f1", "NF_f1", "macro_f1")
 CUTOFFS = [round(0.1 * step - 10, 1) for step in range(301)]
 
 
@@ -59,11 +58,11 @@ def main():
         best = int(np.nanargmax([result["FU_f1"] for result in results]))
 
         print(f"\n{config['name']} | {checkpoint.name} | epoch {state['epoch']} | {len(tiles)} validation tiles")
-        print(f"{'Cut-off':>8}" + "".join(f"{column:>14}" for column in COLUMNS))
+        print(f"{'Cut-off':>8}" + "".join(f"{column:>14}" for column in SCORE_COLUMNS))
         for index in sorted({best, *range(50, 251, 10)}):
             notes = [note for note, shown in (("highest class, as in training", index == highest_class),
                                               ("best", index == best)) if shown]
-            print(f"{CUTOFFS[index]:8.1f}" + "".join(f"{results[index][column]:14.4f}" for column in COLUMNS)
+            print(f"{CUTOFFS[index]:8.1f}" + "".join(f"{results[index][column]:14.4f}" for column in SCORE_COLUMNS)
                   + "  " + ", ".join(notes))
 
         output = cutoff_file(checkpoint, config)

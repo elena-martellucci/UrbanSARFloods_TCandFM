@@ -13,7 +13,8 @@ from torch import nn
 from torch.utils.data import DataLoader, Subset
 
 from floodseg.data import CHANNELS, IGNORE_LABEL, UrbanSARFloods
-from floodseg.evaluation import confusion_matrix, scores
+from floodseg.evaluation import HISTORY_COLUMNS, scores
+from floodseg.models import confusion_per_tile
 from floodseg.terramind import (
     ENCODER_WEIGHTS,
     PreparedTerraMindTiles,
@@ -22,34 +23,6 @@ from floodseg.terramind import (
     build_fu_sampler,
     terramind_label,
 )
-
-
-HISTORY_COLUMNS = (
-    "epoch", "train_loss", "seconds",
-    "val_FU_f1", "val_FU_precision", "val_FU_recall",
-    "val_FO_f1", "val_NF_f1", "val_macro_f1",
-)
-
-
-@torch.no_grad()
-def validate(model, loader, device):
-    """Accumulate the confusion matrix over all validation windows."""
-    model.eval()
-    total = np.zeros((3, 3), dtype=np.int64)
-
-    for before, after, auxiliary, labels in loader:
-        logits = model(
-            before.to(device),
-            after.to(device),
-            auxiliary.to(device),
-        )
-
-        predictions = logits.argmax(dim=1).cpu().numpy()
-
-        for ground_truth, prediction in zip(labels.numpy(), predictions):
-            total += confusion_matrix(ground_truth, prediction)
-
-    return scores(total)
 
 
 def save_checkpoint(path, model, optimizer, epoch, best, args):
@@ -258,7 +231,7 @@ def main():
         for key in (
             "differences", "seed", "batch_size", "crop_size",
             "learning_rate", "weight_decay", "class_weights",
-            "max_tiles","fu_fraction", "fu_indices"
+            "max_tiles", "fu_fraction", "fu_indices"
         ):
             if previous[key] != getattr(args, key):
                 parser.error(f"Cannot resume: {key} has changed.")
@@ -338,7 +311,7 @@ def main():
         }
 
         if epoch % args.validate_every == 0 or epoch == args.epochs:
-            result = validate(model, val_loader, device)
+            result = scores(confusion_per_tile(model, val_loader, device).sum(axis=0))
 
             for column in HISTORY_COLUMNS:
                 if column.startswith("val_"):

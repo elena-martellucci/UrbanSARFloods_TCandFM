@@ -7,9 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from floodseg.data import CHANNELS
-from floodseg.evaluation import add_evaluation_choice, chosen_evaluation, scores
-
-METRICS = ("FU_f1", "FU_precision", "FU_recall", "FO_f1", "NF_f1", "macro_f1")
+from floodseg.evaluation import SCORE_COLUMNS, add_evaluation_choice, chosen_evaluation, scores
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--split", choices=("val", "test"), default="test")
@@ -76,17 +74,17 @@ labels = {configuration: f"{configuration[0]} + {configuration[1]}" for configur
 print(f"Split: {args.split} | {decision} | events: {len(events)} | runs per configuration:",
       {labels[configuration]: len(seeds) for configuration, seeds in runs.items()})
 
-table("Mean over events (mean ± standard deviation over seeds)", METRICS,
+table("Mean over events (mean ± standard deviation over seeds)", SCORE_COLUMNS,
       [(labels[configuration], [cell(finite_mean(per_seed(configuration, metric)),
                                      np.std(per_seed(configuration, metric), ddof=1) if len(seeds) > 1 else np.nan)
-                                for metric in METRICS])
+                                for metric in SCORE_COLUMNS])
        for configuration, seeds in runs.items()])
 
-table("All pixels of all events together (mean ± standard deviation over seeds)", METRICS,
+table("All pixels of all events together (mean ± standard deviation over seeds)", SCORE_COLUMNS,
       [(labels[configuration], [cell(np.mean([seed[metric] for seed in pooled[configuration]]),
                                      np.std([seed[metric] for seed in pooled[configuration]], ddof=1)
                                      if len(seeds) > 1 else np.nan)
-                                for metric in METRICS])
+                                for metric in SCORE_COLUMNS])
        for configuration, seeds in runs.items()])
 
 table("FU F1 per event (mean ± standard deviation over seeds)", labels.values(),

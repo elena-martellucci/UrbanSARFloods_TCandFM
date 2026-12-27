@@ -10,11 +10,10 @@ import numpy as np
 from matplotlib.cm import ScalarMappable
 from matplotlib.colors import LinearSegmentedColormap, PowerNorm
 
-from analysis.analyse_flood_differences import flood_name
 from analysis.analyse_tiles import load_tiles
 from analysis.bootstrap_results import table
 from analysis.compare_with_paper import MODELS
-from floodseg.data import CHANNELS, event_of
+from floodseg.data import CHANNELS, event_of, flood_name
 from floodseg.evaluation import add_evaluation_choice, chosen_evaluation
 
 OUTPUT = Path("results/failures")

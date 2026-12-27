@@ -1,4 +1,4 @@
-"""Confusion matrices, class scores, the flooded-urban decision rule and the names of the result files."""
+"""Confusion matrices, class scores, the flooded-urban decision rule, and the names and columns of the result files."""
 
 import json
 from pathlib import Path
@@ -6,6 +6,8 @@ from pathlib import Path
 import numpy as np
 
 CLASS_NAMES = ("NF", "FO", "FU")
+SCORE_COLUMNS = ("FU_f1", "FU_precision", "FU_recall", "FO_f1", "NF_f1", "macro_f1")
+HISTORY_COLUMNS = ("epoch", "train_loss", "seconds") + tuple(f"val_{column}" for column in SCORE_COLUMNS)
 
 
 def confusion_matrix(labels, predictions, ignore_label=255):

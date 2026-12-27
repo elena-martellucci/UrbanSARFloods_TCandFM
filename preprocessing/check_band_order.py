@@ -18,10 +18,10 @@ all_masks = [path for path in sorted((root / "03_FU" / "GT").glob("*_GT.tif"))
 if not all_masks:
     parser.error(f"No ground-truth tiles found in {root}/03_FU/GT")
 step = max(1, len(all_masks) // args.tiles)
-mask_paths = all_masks[::step][:args.tiles]  
+mask_paths = all_masks[::step][:args.tiles]
 
 names = ("non-flooded", "flooded open", "flooded urban")
-band_sums = np.zeros((3, 8))  
+band_sums = np.zeros((3, 8))
 pixel_counts = np.zeros(3, dtype=np.int64)
 lowest = np.full(8, np.inf)
 highest = np.full(8, -np.inf)
@@ -33,7 +33,7 @@ for mask_path in mask_paths:
         image = sar.read().astype(np.float64)
         labels = mask.read(1)
 
-    valid = np.isfinite(image).all(axis=0)  
+    valid = np.isfinite(image).all(axis=0)
     if not valid.any():
         continue
     lowest = np.minimum(lowest, image[:, valid].min(axis=1))

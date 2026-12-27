@@ -13,16 +13,15 @@ from matplotlib.colors import LinearSegmentedColormap, PowerNorm
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 
-from analysis.analyse_flood_differences import flood_name
 from analysis.analyse_tiles import load_tiles
 from analysis.bootstrap_results import resampled_f1, summary
-from analysis.compare_with_paper import place, published
+from analysis.compare_with_paper import MODELS, place, published
 from analysis.map_failures import EMPTY, RAMPS, frames_of
+from floodseg.data import flood_name
 from floodseg.evaluation import scores
 
 RUNS = Path("results/runs")
 OUTPUT = Path("report/figures")
-MODELS = {"unet": "U-Net", "terramind_random": "TerraMind, random encoder", "terramind": "TerraMind"}
 INPUTS = {"none": "original bands", "intensity": "+ intensity differences", "coherence": "+ coherence differences"}
 RULES = ("test", "test_last", "test_cutoff")
 CONTRASTS = {"terramind + none, ahead of unet + none": "TerraMind $-$ U-Net",

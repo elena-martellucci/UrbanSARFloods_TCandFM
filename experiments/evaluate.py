@@ -9,10 +9,8 @@ import torch
 from torch.utils.data import DataLoader
 
 from floodseg.data import UrbanSARFloods, UrbanSARFloodsTest, event_of
-from floodseg.evaluation import chosen_cutoff, evaluation_name, scores
+from floodseg.evaluation import SCORE_COLUMNS, chosen_cutoff, evaluation_name, scores
 from floodseg.models import confusion_per_tile, load_run, pick_device, run_label
-
-COLUMNS = ("FU_f1", "FU_precision", "FU_recall", "FO_f1", "NF_f1", "macro_f1")
 
 
 def main():
@@ -67,10 +65,10 @@ def main():
 
     print(f"{config['name']} | epoch {state['epoch']} | {args.split} | {len(names)} tiles | "
           + (f"cut-off {cutoff}" if args.cutoff else "highest class"))
-    print(f"{'Event':<28}" + "".join(f"{column:>14}" for column in COLUMNS))
+    print(f"{'Event':<28}" + "".join(f"{column:>14}" for column in SCORE_COLUMNS))
     for event, confusion in events.items():
         result = scores(confusion)
-        print(f"{event:<28}" + "".join(f"{result[column]:14.4f}" for column in COLUMNS))
+        print(f"{event:<28}" + "".join(f"{result[column]:14.4f}" for column in SCORE_COLUMNS))
     print("Wrote", results / f"{output}.json", "and", results / f"{output}_tiles.csv")
 
 

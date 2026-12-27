@@ -2,7 +2,6 @@
 
 import argparse
 import csv
-import re
 from pathlib import Path
 
 import matplotlib
@@ -14,11 +13,11 @@ from matplotlib.lines import Line2D
 from rasterio.windows import Window
 
 from floodseg.data import (CHANNEL_NAMES, DIFFERENCE_VV, UrbanSARFloods, UrbanSARFloodsTest, add_all_differences,
-                           event_of)
+                           event_of, flood_name)
+from floodseg.evaluation import CLASS_NAMES
 
 MAPS = CHANNEL_NAMES[DIFFERENCE_VV:]
 TITLES = ("VV intensity change (dB)", "VH intensity change (dB)", "VV coherence drop", "VH coherence drop")
-CLASSES = ("NF", "FO", "FU")
 OUTPUT = Path("results/temporal")
 
 
@@ -59,7 +58,7 @@ def write_statistics(path, split, statistics):
         writer.writerow(["split", "event", "class", "pixels"] + [f"{name}_{value}" for name in MAPS for value in ("mean", "std")])
         for event in sorted(statistics):
             pixels, sums, squares = statistics[event]
-            for label, class_name in enumerate(CLASSES):
+            for label, class_name in enumerate(CLASS_NAMES):
                 if pixels[label]:
                     mean = sums[label] / pixels[label]
                     std = np.sqrt(np.maximum(squares[label] / pixels[label] - mean ** 2, 0))
@@ -83,11 +82,6 @@ def gaps(classes, label, min_pixels):
     (pixels, mean, std), (background, background_mean, background_std) = classes[label], classes["NF"]
     pooled = np.sqrt((pixels * std ** 2 + background * background_std ** 2) / (pixels + background))
     return mean - background_mean, (mean - background_mean) / pooled
-
-
-def flood_name(event):
-    date, place = event.split("_", 1)
-    return f"{re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', place).replace('_', ' ')} {date[:4]}"
 
 
 def print_gaps(table, split, min_pixels, count):

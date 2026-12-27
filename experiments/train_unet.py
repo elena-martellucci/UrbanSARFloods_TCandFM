@@ -13,11 +13,8 @@ from torch import nn
 from torch.utils.data import DataLoader, Subset
 
 from floodseg.data import CHANNELS, IGNORE_LABEL, NORMALISATION, UrbanSARFloods
-from floodseg.evaluation import scores
+from floodseg.evaluation import HISTORY_COLUMNS, scores
 from floodseg.models import PreparedTiles, build_model, confusion_per_tile, model_label, pick_device
-
-HISTORY_COLUMNS = ("epoch", "train_loss", "seconds", "val_FU_f1", "val_FU_precision", "val_FU_recall",
-                   "val_FO_f1", "val_NF_f1", "val_macro_f1")
 
 
 def main():

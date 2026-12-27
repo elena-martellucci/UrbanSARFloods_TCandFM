@@ -37,6 +37,12 @@ CHANNELS = {
 }
 
 
+def check_layout(sar, mask, name):
+    aligned = sar.shape == mask.shape and sar.crs == mask.crs and sar.transform.almost_equals(mask.transform)
+    if not aligned or sar.count != 8 or mask.count != 1:
+        raise ValueError(f"Unexpected image or mask layout for {name}")
+
+
 class UrbanSARFloods:
     def __init__(self, root, split):
         split_files = {
@@ -64,14 +70,7 @@ class UrbanSARFloods:
         sar_path = mask_path.parent.parent / "SAR" / f"{tile_id}_SAR.tif"
 
         with rasterio.open(sar_path) as sar, rasterio.open(mask_path) as mask:
-            aligned = (
-                sar.shape == mask.shape
-                and sar.crs == mask.crs
-                and sar.transform.almost_equals(mask.transform)
-            )
-            if not aligned or sar.count != 8 or mask.count != 1:
-                raise ValueError(f"Unexpected image or mask layout for {tile_id}")
-
+            check_layout(sar, mask, tile_id)
             image = sar.read(out_dtype="float32", masked=True).filled(np.nan)
             labels = mask.read(1, masked=True)
 
@@ -94,13 +93,7 @@ class UrbanSARFloodsTest:
         for mask_path in sorted(Path(root).glob("*/*_GT.tif")):
             sar_path = next(mask_path.parent.glob("*_SAR.tif"))
             with rasterio.open(sar_path) as sar, rasterio.open(mask_path) as mask:
-                aligned = (
-                    sar.shape == mask.shape
-                    and sar.crs == mask.crs
-                    and sar.transform.almost_equals(mask.transform)
-                )
-                if not aligned or sar.count != 8 or mask.count != 1:
-                    raise ValueError(f"Unexpected image or mask layout for {mask_path.parent.name}")
+                check_layout(sar, mask, mask_path.parent.name)
                 height, width = sar.shape
             for row in range(0, height, size):
                 for col in range(0, width, size):
@@ -127,6 +120,11 @@ class UrbanSARFloodsTest:
 
 def event_of(tile):
     return re.sub(r"_\d$", "", tile.split("_ID_")[0])
+
+
+def flood_name(event):
+    date, place = event.split("_", 1)
+    return f"{re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', place).replace('_', ' ')} {date[:4]}"
 
 
 def add_intensity_differences(image):
