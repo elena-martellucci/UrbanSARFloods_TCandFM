@@ -1,0 +1,65 @@
+kind,quantity,event,value,seed_spread,low,high
+score,unet + none,20210727_Weihui,0.2881,0.0345,0.1981,0.3467
+score,unet + none,20230609_NovaKakhovka,0.1091,0.0210,0.0083,0.1639
+score,unet + none,20231201_Jubba,0.4423,0.0421,0.2169,0.5555
+score,unet + none,Mean over events,0.2798,0.0141,0.1939,0.3263
+score,unet + intensity,20210727_Weihui,0.2401,0.0171,0.1270,0.3173
+score,unet + intensity,20230609_NovaKakhovka,0.0800,0.0095,0.0094,0.1272
+score,unet + intensity,20231201_Jubba,0.4034,0.1046,0.1563,0.5389
+score,unet + intensity,Mean over events,0.2412,0.0432,0.1471,0.2947
+score,unet + coherence,20210727_Weihui,0.2747,0.0075,0.1755,0.3436
+score,unet + coherence,20230609_NovaKakhovka,0.0691,0.0159,0.0022,0.1132
+score,unet + coherence,20231201_Jubba,0.4103,0.0601,0.2025,0.5470
+score,unet + coherence,Mean over events,0.2514,0.0215,0.1687,0.3035
+score,terramind + none,20210727_Weihui,0.3965,0.0168,0.3256,0.4333
+score,terramind + none,20230609_NovaKakhovka,0.4704,0.0098,0.1557,0.5308
+score,terramind + none,20231201_Jubba,0.4417,0.0629,0.2776,0.5743
+score,terramind + none,Mean over events,0.4362,0.0236,0.3139,0.4869
+score,terramind + intensity,20210727_Weihui,0.4012,0.0098,0.3353,0.4348
+score,terramind + intensity,20230609_NovaKakhovka,0.4050,0.0312,0.1685,0.4575
+score,terramind + intensity,20231201_Jubba,0.4691,0.0567,0.2960,0.5956
+score,terramind + intensity,Mean over events,0.4251,0.0313,0.3235,0.4718
+score,terramind + coherence,20210727_Weihui,0.3943,0.0092,0.3217,0.4322
+score,terramind + coherence,20230609_NovaKakhovka,0.4416,0.0286,0.1511,0.4923
+score,terramind + coherence,20231201_Jubba,0.4282,0.0390,0.2488,0.5763
+score,terramind + coherence,Mean over events,0.4214,0.0124,0.3085,0.4740
+score,terramind_random + none,20210727_Weihui,0.3080,0.0228,0.2029,0.3670
+score,terramind_random + none,20230609_NovaKakhovka,0.1847,0.0358,0.0212,0.2557
+score,terramind_random + none,20231201_Jubba,0.2946,0.1077,0.1096,0.3706
+score,terramind_random + none,Mean over events,0.2624,0.0304,0.1789,0.3043
+difference,"unet + intensity, gain from the maps",20210727_Weihui,-0.0480,0.0222,-0.0895,-0.0123
+difference,"unet + intensity, gain from the maps",20230609_NovaKakhovka,-0.0291,0.0133,-0.0571,0.0344
+difference,"unet + intensity, gain from the maps",20231201_Jubba,-0.0389,0.0651,-0.0683,-0.0114
+difference,"unet + intensity, gain from the maps",Mean over events,-0.0386,0.0263,-0.0592,-0.0137
+difference,"unet + coherence, gain from the maps",20210727_Weihui,-0.0134,0.0204,-0.0416,0.0093
+difference,"unet + coherence, gain from the maps",20230609_NovaKakhovka,-0.0400,0.0152,-0.0575,-0.0049
+difference,"unet + coherence, gain from the maps",20231201_Jubba,-0.0320,0.0424,-0.0673,0.0073
+difference,"unet + coherence, gain from the maps",Mean over events,-0.0285,0.0148,-0.0440,-0.0082
+difference,"terramind + intensity, gain from the maps",20210727_Weihui,0.0047,0.0112,-0.0011,0.0167
+difference,"terramind + intensity, gain from the maps",20230609_NovaKakhovka,-0.0654,0.0189,-0.0739,0.0117
+difference,"terramind + intensity, gain from the maps",20231201_Jubba,0.0273,0.0489,-0.0006,0.0446
+difference,"terramind + intensity, gain from the maps",Mean over events,-0.0111,0.0226,-0.0198,0.0145
+difference,"terramind + coherence, gain from the maps",20210727_Weihui,-0.0022,0.0110,-0.0070,0.0013
+difference,"terramind + coherence, gain from the maps",20230609_NovaKakhovka,-0.0287,0.0174,-0.0402,0.0309
+difference,"terramind + coherence, gain from the maps",20231201_Jubba,-0.0135,0.0427,-0.0291,0.0018
+difference,"terramind + coherence, gain from the maps",Mean over events,-0.0148,0.0154,-0.0215,0.0054
+difference,"terramind + none, ahead of unet + none",20210727_Weihui,0.1084,0.0222,0.0670,0.1520
+difference,"terramind + none, ahead of unet + none",20230609_NovaKakhovka,0.3613,0.0134,0.0736,0.3819
+difference,"terramind + none, ahead of unet + none",20231201_Jubba,-0.0006,0.0437,-0.0591,0.1348
+difference,"terramind + none, ahead of unet + none",Mean over events,0.1564,0.0159,0.0588,0.1991
+difference,"terramind_random + none, ahead of unet + none",20210727_Weihui,0.0199,0.0239,-0.0307,0.0623
+difference,"terramind_random + none, ahead of unet + none",20230609_NovaKakhovka,0.0756,0.0240,-0.0244,0.1074
+difference,"terramind_random + none, ahead of unet + none",20231201_Jubba,-0.1477,0.0668,-0.2263,-0.0542
+difference,"terramind_random + none, ahead of unet + none",Mean over events,-0.0174,0.0193,-0.0614,0.0183
+difference,"terramind + none, ahead of terramind_random + none",20210727_Weihui,0.0886,0.0163,0.0479,0.1419
+difference,"terramind + none, ahead of terramind_random + none",20230609_NovaKakhovka,0.2857,0.0214,0.1073,0.3394
+difference,"terramind + none, ahead of terramind_random + none",20231201_Jubba,0.1471,0.0720,0.0194,0.2840
+difference,"terramind + none, ahead of terramind_random + none",Mean over events,0.1738,0.0222,0.1079,0.2262
+difference,"Interaction for intensity, terramind gain - unet gain",20210727_Weihui,0.0527,0.0249,0.0135,0.0999
+difference,"Interaction for intensity, terramind gain - unet gain",20230609_NovaKakhovka,-0.0364,0.0231,-0.0561,-0.0063
+difference,"Interaction for intensity, terramind gain - unet gain",20231201_Jubba,0.0662,0.0814,0.0261,0.0998
+difference,"Interaction for intensity, terramind gain - unet gain",Mean over events,0.0275,0.0347,0.0082,0.0506
+difference,"Interaction for coherence, terramind gain - unet gain",20210727_Weihui,0.0112,0.0232,-0.0111,0.0377
+difference,"Interaction for coherence, terramind gain - unet gain",20230609_NovaKakhovka,0.0112,0.0231,-0.0017,0.0446
+difference,"Interaction for coherence, terramind gain - unet gain",20231201_Jubba,0.0185,0.0602,-0.0132,0.0432
+difference,"Interaction for coherence, terramind gain - unet gain",Mean over events,0.0136,0.0214,-0.0010,0.0293

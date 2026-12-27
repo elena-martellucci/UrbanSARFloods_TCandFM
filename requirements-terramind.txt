@@ -1,0 +1,10 @@
+affine==2.4.0
+lightning==2.6.6
+matplotlib==3.11.2
+numpy==2.4.6
+rasterio==1.4.4
+segmentation-models-pytorch==0.6.0
+terratorch==1.2.5
+timm==1.0.32
+torch==2.8.0
+torchvision==0.23.0
